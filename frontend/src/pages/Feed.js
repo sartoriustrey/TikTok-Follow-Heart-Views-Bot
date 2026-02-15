@@ -233,7 +233,7 @@ export default function Feed({ user }) {
                         className={video.is_liked ? 'text-[#FF0080]' : 'text-white'}
                       />
                       <span className="text-white text-xs font-manrope font-semibold">
-                        {video.likes_count}
+                        {formatCount(video.likes_count)}
                       </span>
                     </button>
                     
@@ -244,7 +244,7 @@ export default function Feed({ user }) {
                     >
                       <ChatCircle size={32} className="text-white" />
                       <span className="text-white text-xs font-manrope font-semibold">
-                        {video.comments_count}
+                        {formatCount(video.comments_count)}
                       </span>
                     </button>
                     
