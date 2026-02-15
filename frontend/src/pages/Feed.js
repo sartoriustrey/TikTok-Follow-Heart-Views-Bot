@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Heart, ChatCircle, ShareNetwork, Repeat, DotsThree } from '@phosphor-icons/react';
+import { Heart, ChatCircle, ShareNetwork, BookmarkSimple, DotsThreeVertical, MusicNote } from '@phosphor-icons/react';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 import BottomNav from '../components/BottomNav';
 import NotificationBell from '../components/NotificationBell';
 import { formatCount } from '../utils/formatCount';
@@ -17,6 +18,7 @@ export default function Feed({ user }) {
   const [commentText, setCommentText] = useState('');
   const videoRefs = useRef([]);
   const containerRef = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchVideos();
@@ -30,6 +32,7 @@ export default function Feed({ user }) {
             video.play().catch(() => {});
           } else {
             video.pause();
+            video.currentTime = 0;
           }
         }
       });
@@ -46,6 +49,7 @@ export default function Feed({ user }) {
       if (!response.ok) throw new Error('Failed to fetch videos');
       const data = await response.json();
       setVideos(data);
+      setCurrentIndex(0);
     } catch (error) {
       toast.error('Failed to load videos');
     } finally {
@@ -68,6 +72,17 @@ export default function Feed({ user }) {
           ? { ...v, is_liked: !isLiked, likes_count: v.likes_count + (isLiked ? -1 : 1) }
           : v
       ));
+
+      if (!isLiked) {
+        const heartIcon = document.createElement('div');
+        heartIcon.innerHTML = '❤️';
+        heartIcon.className = 'heart-animation absolute text-6xl pointer-events-none';
+        heartIcon.style.left = '50%';
+        heartIcon.style.top = '50%';
+        heartIcon.style.transform = 'translate(-50%, -50%)';
+        document.querySelector(`[data-video-index="${currentIndex}"]`)?.appendChild(heartIcon);
+        setTimeout(() => heartIcon.remove(), 800);
+      }
     } catch (error) {
       toast.error('Failed to like video');
     }
@@ -79,7 +94,10 @@ export default function Feed({ user }) {
         method: 'POST',
         credentials: 'include'
       });
-      toast.success('Video shared!');
+      setVideos(prev => prev.map(v => 
+        v.video_id === videoId ? { ...v, shares_count: v.shares_count + 1 } : v
+      ));
+      toast.success('Shared!');
     } catch (error) {
       toast.error('Failed to share');
     }
@@ -126,13 +144,15 @@ export default function Feed({ user }) {
     const scrollTop = containerRef.current.scrollTop;
     const itemHeight = window.innerHeight;
     const index = Math.round(scrollTop / itemHeight);
-    setCurrentIndex(index);
+    if (index !== currentIndex) {
+      setCurrentIndex(index);
+    }
   };
 
   if (loading) {
     return (
       <div className="fixed inset-0 bg-black flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#7F00FF]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#FE2C55]"></div>
       </div>
     );
   }
@@ -150,31 +170,32 @@ export default function Feed({ user }) {
 
   return (
     <div className="fixed inset-0 bg-black">
-      <div className="absolute top-0 left-0 right-0 z-20 glass border-b border-white/5 pt-safe">
-        <div className="max-w-md mx-auto flex items-center justify-between h-14 px-4">
+      <div className="absolute top-0 left-0 right-0 z-30 pt-safe">
+        <div className="flex items-center justify-between px-4 h-16">
           <div className="w-10" />
-          <div className="flex items-center gap-8">
-            <button
-              onClick={() => setFeedType('for-you')}
-              className={`font-syne font-bold text-lg transition-all ${
-                feedType === 'for-you' 
-                  ? 'text-white' 
-                  : 'text-white/40 hover:text-white/60'
-              }`}
-              data-testid="for-you-tab"
-            >
-              For You
-            </button>
+          <div className="flex items-center gap-6">
             <button
               onClick={() => setFeedType('following')}
-              className={`font-syne font-bold text-lg transition-all ${
+              className={`font-manrope font-bold text-base transition-all ${
                 feedType === 'following' 
-                  ? 'text-white' 
-                  : 'text-white/40 hover:text-white/60'
+                  ? 'text-white scale-110' 
+                  : 'text-white/50'
               }`}
               data-testid="following-tab"
             >
               Following
+            </button>
+            <div className="w-px h-4 bg-white/20" />
+            <button
+              onClick={() => setFeedType('for-you')}
+              className={`font-manrope font-bold text-base transition-all ${
+                feedType === 'for-you' 
+                  ? 'text-white scale-110' 
+                  : 'text-white/50'
+              }`}
+              data-testid="for-you-tab"
+            >
+              For You
             </button>
           </div>
           <NotificationBell />
@@ -184,13 +205,14 @@ export default function Feed({ user }) {
       <div 
         ref={containerRef}
         onScroll={handleScroll}
-        className="h-full overflow-y-scroll hide-scrollbar video-feed-container pt-14"
+        className="h-full overflow-y-scroll hide-scrollbar video-feed-container snap-y snap-mandatory"
         data-testid="video-feed"
       >
         {videos.map((video, index) => (
           <div 
             key={video.video_id} 
-            className="relative h-screen w-full video-feed-item"
+            data-video-index={index}
+            className="relative h-screen w-full snap-start snap-always video-feed-item"
             data-testid={`video-item-${index}`}
           >
             <video
@@ -199,67 +221,87 @@ export default function Feed({ user }) {
               className="absolute inset-0 w-full h-full object-cover"
               loop
               playsInline
-              muted={false}
             />
             
-            <div className="absolute inset-0 video-overlay" />
-            
-            <div className="absolute bottom-20 left-0 right-0 px-4 pb-4 z-10">
-              <div className="max-w-md mx-auto">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <img 
-                        src={video.user_picture || 'https://via.placeholder.com/40'} 
-                        alt={video.user_name}
-                        className="w-10 h-10 rounded-full border-2 border-white/20"
-                      />
-                      <span className="font-syne font-bold text-white">{video.user_name}</span>
-                    </div>
-                    <p className="font-manrope text-white text-sm leading-relaxed">
-                      {video.description}
-                    </p>
+            <div className="absolute right-3 bottom-24 z-20 flex flex-col items-center gap-5">
+              <button
+                onClick={() => navigate(`/profile/${video.user_id}`)}
+                className="relative"
+              >
+                {video.user_picture ? (
+                  <img 
+                    src={video.user_picture}
+                    alt={video.user_name}
+                    className="w-12 h-12 rounded-full border-2 border-white"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-[#FE2C55] to-[#F89F1B] flex items-center justify-center border-2 border-white">
+                    <span className="font-bold text-white text-lg">
+                      {video.user_name?.charAt(0)?.toUpperCase()}
+                    </span>
                   </div>
-                  
-                  <div className="flex flex-col items-center gap-6">
-                    <button
-                      data-testid="like-btn"
-                      onClick={() => handleLike(video.video_id, video.is_liked)}
-                      className="flex flex-col items-center gap-1 transition-all active:scale-90"
-                    >
-                      <Heart 
-                        size={32} 
-                        weight={video.is_liked ? 'fill' : 'regular'}
-                        className={video.is_liked ? 'text-[#FF0080]' : 'text-white'}
-                      />
-                      <span className="text-white text-xs font-manrope font-semibold">
-                        {formatCount(video.likes_count)}
-                      </span>
-                    </button>
-                    
-                    <button
-                      data-testid="comment-btn"
-                      onClick={() => openComments(video.video_id)}
-                      className="flex flex-col items-center gap-1 transition-all active:scale-90"
-                    >
-                      <ChatCircle size={32} className="text-white" />
-                      <span className="text-white text-xs font-manrope font-semibold">
-                        {formatCount(video.comments_count)}
-                      </span>
-                    </button>
-                    
-                    <button
-                      data-testid="share-btn"
-                      onClick={() => handleShare(video.video_id)}
-                      className="flex flex-col items-center gap-1 transition-all active:scale-90"
-                    >
-                      <ShareNetwork size={32} className="text-white" />
-                      <span className="text-white text-xs font-manrope font-semibold">
-                        {formatCount(video.shares_count)}
-                      </span>
-                    </button>
-                  </div>
+                )}
+                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-6 h-6 bg-[#FE2C55] rounded-full flex items-center justify-center">
+                  <span className="text-white text-xl font-bold leading-none">+</span>
                 </div>
+              </button>
+
+              <button
+                data-testid="like-btn"
+                onDoubleClick={() => handleLike(video.video_id, video.is_liked)}
+                onClick={() => handleLike(video.video_id, video.is_liked)}
+                className="flex flex-col items-center gap-1 transition-transform active:scale-90"
+              >
+                <Heart 
+                  size={36} 
+                  weight={video.is_liked ? 'fill' : 'regular'}
+                  className={video.is_liked ? 'text-[#FE2C55]' : 'text-white drop-shadow-lg'}
+                />
+                <span className="text-white text-xs font-semibold drop-shadow-lg">
+                  {formatCount(video.likes_count)}
+                </span>
+              </button>
+              
+              <button
+                data-testid="comment-btn"
+                onClick={() => openComments(video.video_id)}
+                className="flex flex-col items-center gap-1 transition-transform active:scale-90"
+              >
+                <ChatCircle size={36} weight="fill" className="text-white drop-shadow-lg" />
+                <span className="text-white text-xs font-semibold drop-shadow-lg">
+                  {formatCount(video.comments_count)}
+                </span>
+              </button>
+              
+              <button
+                data-testid="share-btn"
+                onClick={() => handleShare(video.video_id)}
+                className="flex flex-col items-center gap-1 transition-transform active:scale-90"
+              >
+                <ShareNetwork size={36} weight="fill" className="text-white drop-shadow-lg" />
+                <span className="text-white text-xs font-semibold drop-shadow-lg">
+                  {formatCount(video.shares_count)}
+                </span>
+              </button>
+
+              <button className="flex flex-col items-center gap-1 transition-transform active:scale-90">
+                <BookmarkSimple size={36} weight="fill" className="text-white drop-shadow-lg" />
+              </button>
+            </div>
+
+            <div className="absolute bottom-24 left-3 right-20 z-20">
+              <button
+                onClick={() => navigate(`/profile/${video.user_id}`)}
+                className="flex items-center gap-2 mb-3"
+              >
+                <span className="font-bold text-white drop-shadow-lg">@{video.user_name}</span>
+              </button>
+              <p className="text-white text-sm leading-relaxed mb-2 drop-shadow-lg line-clamp-2">
+                {video.description}
+              </p>
+              <div className="flex items-center gap-2">
+                <MusicNote size={14} className="text-white" weight="fill" />
+                <span className="text-white text-xs">Original sound - {video.user_name}</span>
               </div>
             </div>
           </div>
@@ -267,53 +309,76 @@ export default function Feed({ user }) {
       </div>
 
       {showComments && currentVideo && (
-        <div className="fixed inset-0 z-[9999] flex items-end" onClick={() => setShowComments(false)}>
+        <div 
+          className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-sm" 
+          onClick={() => setShowComments(false)}
+        >
           <div 
-            className="w-full max-h-[70vh] glass rounded-t-3xl border-t border-white/10 p-6 animate-in slide-in-from-bottom relative z-[10000]"
+            className="absolute bottom-0 left-0 right-0 max-h-[75vh] bg-[#121212] rounded-t-3xl animate-in slide-in-from-bottom duration-300"
             onClick={e => e.stopPropagation()}
             data-testid="comments-sheet"
           >
-            <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-4" />
-            
-            <h3 className="font-syne font-bold text-xl text-white mb-4">
-              {currentVideo.comments_count} Comments
-            </h3>
-            
-            <div className="space-y-4 mb-4 max-h-64 overflow-y-auto hide-scrollbar">
-              {comments.map(comment => (
-                <div key={comment.comment_id} className="flex gap-3">
-                  <img 
-                    src={comment.user_picture || 'https://via.placeholder.com/40'} 
-                    alt={comment.user_name}
-                    className="w-8 h-8 rounded-full"
-                  />
-                  <div className="flex-1">
-                    <p className="font-manrope font-semibold text-white text-sm">
-                      {comment.user_name}
-                    </p>
-                    <p className="font-manrope text-white/80 text-sm">{comment.text}</p>
-                  </div>
-                </div>
-              ))}
+            <div className="flex items-center justify-center pt-3 pb-2">
+              <div className="w-12 h-1 bg-white/20 rounded-full" />
             </div>
             
-            <div className="flex gap-2">
-              <input
-                data-testid="comment-input"
-                type="text"
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder="Add a comment..."
-                className="flex-1 bg-black/50 border border-white/10 rounded-full px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-[#7F00FF]/50 focus:ring-1 focus:ring-[#7F00FF]/50"
-              />
-              <button
-                data-testid="post-comment-btn"
-                onClick={() => postComment(currentVideo.video_id)}
-                disabled={!commentText.trim()}
-                className="bg-[#7F00FF] hover:bg-[#7F00FF]/90 text-white font-syne font-bold px-6 py-3 rounded-full transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
-              >
-                Post
-              </button>
+            <div className="px-4 pb-4 border-b border-white/10">
+              <h3 className="font-bold text-white text-center">
+                {formatCount(currentVideo.comments_count)} comments
+              </h3>
+            </div>
+            
+            <div className="overflow-y-auto max-h-[50vh] px-4 py-3 hide-scrollbar">
+              {comments.length === 0 ? (
+                <div className="py-12 text-center">
+                  <p className="text-white/40">No comments yet. Be the first!</p>
+                </div>
+              ) : (
+                comments.map(comment => (
+                  <div key={comment.comment_id} className="flex gap-3 mb-4">
+                    {comment.user_picture ? (
+                      <img 
+                        src={comment.user_picture}
+                        alt={comment.user_name}
+                        className="w-9 h-9 rounded-full"
+                      />
+                    ) : (
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FE2C55] to-[#F89F1B] flex items-center justify-center">
+                        <span className="font-bold text-white text-sm">
+                          {comment.user_name?.charAt(0)?.toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex-1">
+                      <p className="font-semibold text-white text-sm">{comment.user_name}</p>
+                      <p className="text-white/90 text-sm mt-0.5">{comment.text}</p>
+                    </div>
+                    <Heart size={16} className="text-white/40" />
+                  </div>
+                ))
+              )}
+            </div>
+            
+            <div className="sticky bottom-0 bg-[#121212] px-4 py-3 border-t border-white/10">
+              <div className="flex gap-2 items-center">
+                <input
+                  data-testid="comment-input"
+                  type="text"
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder="Add comment..."
+                  className="flex-1 bg-[#1e1e1e] border-none rounded-lg px-4 py-2.5 text-white placeholder:text-white/40 focus:outline-none"
+                  onKeyPress={(e) => e.key === 'Enter' && postComment(currentVideo.video_id)}
+                />
+                <button
+                  data-testid="post-comment-btn"
+                  onClick={() => postComment(currentVideo.video_id)}
+                  disabled={!commentText.trim()}
+                  className="text-[#FE2C55] font-semibold px-4 py-2 disabled:opacity-40 transition-opacity"
+                >
+                  Post
+                </button>
+              </div>
             </div>
           </div>
         </div>
