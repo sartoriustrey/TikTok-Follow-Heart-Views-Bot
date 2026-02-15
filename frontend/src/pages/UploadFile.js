@@ -149,9 +149,21 @@ export default function UploadFile({ user }) {
               data-testid="publish-btn"
               onClick={handleUpload}
               disabled={uploading}
-              className="w-full bg-[#7F00FF] hover:bg-[#7F00FF]/90 text-white font-syne font-bold py-4 rounded-full transition-all disabled:opacity-50 disabled:cursor-not-allowed neon-glow active:scale-95"
+              className="w-full bg-[#FE2C55] hover:bg-[#FE2C55]/90 text-white font-bold py-4 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 relative overflow-hidden"
             >
-              {uploading ? 'Uploading...' : 'Publish'}
+              {uploading ? (
+                <div className="flex flex-col gap-2">
+                  <span>Uploading... {uploadProgress}%</span>
+                  <div className="w-full h-1 bg-white/20 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-white transition-all duration-300"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                'Post'
+              )}
             </button>
           </div>
         )}
