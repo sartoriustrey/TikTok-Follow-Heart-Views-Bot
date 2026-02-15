@@ -296,50 +296,27 @@ async def upload_video(
     user = await get_current_user(request, session_token)
     
     video_content = await video.read()
+    
+    if len(video_content) == 0:
+        raise HTTPException(status_code=400, detail="Empty video file")
+    
     video_id = f"video_{uuid.uuid4().hex[:12]}"
     
-    # Save original video to temp file
-    with tempfile.NamedTemporaryFile(delete=False, suffix='.webm') as temp_input:
-        temp_input.write(video_content)
-        input_path = temp_input.name
+    # Determine content type
+    content_type = video.content_type or "video/mp4"
+    if "webm" in content_type.lower():
+        content_type = "video/mp4"
     
-    # Transcode to MP4 using ffmpeg
-    output_path = input_path.replace('.webm', '.mp4')
-    try:
-        subprocess.run([
-            'ffmpeg', '-i', input_path,
-            '-c:v', 'libx264', '-preset', 'fast',
-            '-c:a', 'aac', '-b:a', '128k',
-            '-movflags', '+faststart',
-            '-y', output_path
-        ], check=True, capture_output=True, timeout=60)
-        
-        # Read transcoded video
-        with open(output_path, 'rb') as f:
-            transcoded_content = f.read()
-        
-        # Upload to GridFS
-        file_id = await fs.upload_from_stream(
-            video_id,
-            io.BytesIO(transcoded_content),
-            metadata={"content_type": "video/mp4"}
-        )
-    except Exception as e:
-        print(f"Transcoding failed: {e}, using original")
-        # Fallback to original if transcoding fails
-        file_id = await fs.upload_from_stream(
-            video_id,
-            io.BytesIO(video_content),
-            metadata={"content_type": video.content_type}
-        )
-    finally:
-        # Cleanup temp files
-        try:
-            os.remove(input_path)
-            if os.path.exists(output_path):
-                os.remove(output_path)
-        except:
-            pass
+    # Upload directly to GridFS
+    file_id = await fs.upload_from_stream(
+        video_id,
+        io.BytesIO(video_content),
+        metadata={
+            "content_type": content_type,
+            "original_filename": video.filename,
+            "size": len(video_content)
+        }
+    )
     
     video_doc = {
         "video_id": video_id,
@@ -359,12 +336,10 @@ async def upload_video(
     
     # Auto-generate engagement for Trey's videos
     if user.user_id == "user_ts_verified":
-        # Get all Trey's followers
         follow_docs = await db.follows.find({"following_id": user.user_id}, {"_id": 0}).limit(5000).to_list(5000)
         follower_ids = [f["follower_id"] for f in follow_docs]
         
         if follower_ids:
-            # Generate likes from all followers
             likes_batch = []
             for follower_id in follower_ids:
                 likes_batch.append({
@@ -385,7 +360,6 @@ async def upload_video(
                     {"$inc": {"total_likes": len(likes_batch)}}
                 )
             
-            # Generate random comments from ~200 followers
             sample_size = min(200, len(follower_ids))
             commenting_followers = random.sample(follower_ids, sample_size)
             
@@ -394,11 +368,7 @@ async def upload_video(
                 "🔥🔥🔥", "This is amazing!", "Love this!", "Incredible content!",
                 "You're the best!", "🙌", "Wow!", "Can't stop watching this",
                 "So good!", "Yesss!", "This is fire!", "Keep it up!",
-                "Obsessed with this", "Legend!", "💯", "Peak content",
-                "This is it!", "Absolute banger", "No way!", "So cool!",
-                "Living for this", "Icon behavior", "This hits different",
-                "Needed this today", "You killed this!", "Perfection",
-                "Can't get enough", "This is everything", "Iconic", "Yes yes yes!"
+                "Obsessed with this", "Legend!", "💯", "Peak content"
             ]
             
             for follower_id in commenting_followers:
@@ -421,7 +391,7 @@ async def upload_video(
                     {"$set": {"comments_count": len(comments_batch)}}
                 )
     
-    return {"video_id": video_id}
+    return {"video_id": video_id, "message": "Video uploaded successfully"}
 
 @api_router.get("/videos/{video_id}/stream")
 @api_router.head("/videos/{video_id}/stream")
