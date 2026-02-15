@@ -439,6 +439,16 @@ async def like_video(video_id: str, request: Request, session_token: Optional[st
     video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
     await db.users.update_one({"user_id": video_doc["user_id"]}, {"$inc": {"total_likes": 1}})
     
+    await create_notification(
+        video_doc["user_id"],
+        user.user_id,
+        user.name,
+        user.picture,
+        "like",
+        f"{user.name} liked your video",
+        video_id
+    )
+    
     return {"message": "Liked"}
 
 @api_router.delete("/videos/{video_id}/like")
