@@ -255,7 +255,7 @@ export default function Feed({ user }) {
                     >
                       <ShareNetwork size={32} className="text-white" />
                       <span className="text-white text-xs font-manrope font-semibold">
-                        {video.shares_count}
+                        {formatCount(video.shares_count)}
                       </span>
                     </button>
                   </div>
