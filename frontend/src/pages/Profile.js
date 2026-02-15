@@ -167,7 +167,15 @@ export default function Profile({ user }) {
               )}
               <p className="font-manrope text-white/60 text-sm mb-4">{profile.bio || 'No bio yet'}</p>
               
-              {!isOwnProfile && (
+              {isOwnProfile ? (
+                <button
+                  data-testid="edit-profile-btn"
+                  onClick={() => navigate('/edit-profile')}
+                  className="flex items-center gap-2 px-6 py-2 rounded-full font-syne font-bold transition-all active:scale-95 bg-white/10 text-white hover:bg-white/20"
+                >
+                  <PencilSimple size={20} /> Edit Profile
+                </button>
+              ) : (
                 <button
                   data-testid="follow-btn"
                   onClick={handleFollow}
