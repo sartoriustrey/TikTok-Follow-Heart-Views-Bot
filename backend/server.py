@@ -487,6 +487,17 @@ async def add_comment(video_id: str, text: str, request: Request, session_token:
     await db.comments.insert_one(comment_doc)
     await db.videos.update_one({"video_id": video_id}, {"$inc": {"comments_count": 1}})
     
+    video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
+    await create_notification(
+        video_doc["user_id"],
+        user.user_id,
+        user.name,
+        user.picture,
+        "comment",
+        f"{user.name} commented on your video",
+        video_id
+    )
+    
     return Comment(**comment_doc)
 
 @api_router.post("/videos/{video_id}/share")
