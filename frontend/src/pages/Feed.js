@@ -148,10 +148,37 @@ export default function Feed({ user }) {
 
   return (
     <div className="fixed inset-0 bg-black">
+      <div className="absolute top-0 left-0 right-0 z-20 glass border-b border-white/5 pt-safe">
+        <div className="max-w-md mx-auto flex items-center justify-center h-14 gap-8 px-4">
+          <button
+            onClick={() => setFeedType('for-you')}
+            className={`font-syne font-bold text-lg transition-all ${
+              feedType === 'for-you' 
+                ? 'text-white' 
+                : 'text-white/40 hover:text-white/60'
+            }`}
+            data-testid="for-you-tab"
+          >
+            For You
+          </button>
+          <button
+            onClick={() => setFeedType('following')}
+            className={`font-syne font-bold text-lg transition-all ${
+              feedType === 'following' 
+                ? 'text-white' 
+                : 'text-white/40 hover:text-white/60'
+            }`}
+            data-testid="following-tab"
+          >
+            Following
+          </button>
+        </div>
+      </div>
+      
       <div 
         ref={containerRef}
         onScroll={handleScroll}
-        className="h-full overflow-y-scroll hide-scrollbar video-feed-container"
+        className="h-full overflow-y-scroll hide-scrollbar video-feed-container pt-14"
         data-testid="video-feed"
       >
         {videos.map((video, index) => (
