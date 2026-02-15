@@ -6,8 +6,7 @@ export default function BottomNav({ active = 'feed' }) {
   const navigate = useNavigate();
 
   const navItems = [
-    { id: 'feed', icon: House, label: 'Home', path: '/feed' },
-    { id: 'discover', icon: Compass, label: 'Discover', path: '/feed' },
+    { id: 'feed', icon: House, label: 'Discover', path: '/feed' },
     { id: 'upload', icon: PlusCircle, label: '', path: '/upload', special: true },
     { id: 'inbox', icon: ChatCircle, label: 'Inbox', path: '/inbox' },
     { id: 'profile', icon: User, label: 'Profile', path: '/profile/me' },
