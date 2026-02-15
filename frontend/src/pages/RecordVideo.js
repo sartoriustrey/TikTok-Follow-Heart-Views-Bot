@@ -157,23 +157,34 @@ export default function RecordVideo({ user }) {
           </div>
 
           {!recorded ? (
-            <div className="flex justify-center">
+            <div className="flex flex-col items-center gap-4">
+              <p className="text-white/60 text-sm font-manrope">
+                {recording ? 'Recording...' : 'Tap the button to start recording'}
+              </p>
               <button
                 onClick={recording ? stopRecording : startRecording}
                 disabled={!stream}
                 data-testid={recording ? "stop-recording-btn" : "start-recording-btn"}
-                className={`w-20 h-20 rounded-full flex items-center justify-center transition-all active:scale-95 ${
+                className={`w-20 h-20 rounded-full flex items-center justify-center transition-all active:scale-95 shadow-2xl ${
                   recording
-                    ? 'bg-red-600 hover:bg-red-700'
-                    : 'bg-[#7F00FF] hover:bg-[#7F00FF]/90 neon-glow'
-                }`}
+                    ? 'bg-red-600 hover:bg-red-700 animate-pulse'
+                    : 'bg-[#FE2C55] hover:bg-[#FE2C55]/90'
+                } ${!stream ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 {recording ? (
-                  <Stop size={32} className="text-white" weight="fill" />
+                  <Stop size={40} className="text-white" weight="fill" />
                 ) : (
-                  <Record size={32} className="text-white" weight="fill" />
+                  <div className="w-16 h-16 rounded-full bg-white" />
                 )}
               </button>
+              {recording && (
+                <button
+                  onClick={stopRecording}
+                  className="px-6 py-2 bg-white text-black font-bold rounded-full transition-all active:scale-95"
+                >
+                  Stop & Preview
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
