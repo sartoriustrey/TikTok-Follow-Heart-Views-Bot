@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, UserPlus, UserMinus } from '@phosphor-icons/react';
+import { ArrowLeft, UserPlus, UserMinus, PencilSimple, Upload } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import BottomNav from '../components/BottomNav';
+import { formatCount } from '../utils/formatCount';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
