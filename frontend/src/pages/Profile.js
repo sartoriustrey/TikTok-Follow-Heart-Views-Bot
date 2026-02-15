@@ -231,6 +231,14 @@ export default function Profile({ user }) {
                   src={`${BACKEND_URL}/api/videos/${video.video_id}/stream`}
                   className="w-full h-full object-cover"
                   muted
+                  playsInline
+                  preload="metadata"
+                  poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect fill='%23000' width='100' height='100'/%3E%3C/svg%3E"
+                  onMouseEnter={(e) => e.target.play().catch(() => {})}
+                  onMouseLeave={(e) => {
+                    e.target.pause();
+                    e.target.currentTime = 0;
+                  }}
                 />
                 <div className="absolute bottom-1 left-1 flex items-center gap-1">
                   <svg className="w-4 h-4 text-white drop-shadow" fill="currentColor" viewBox="0 0 16 16">
