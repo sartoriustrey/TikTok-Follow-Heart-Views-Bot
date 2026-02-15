@@ -394,28 +394,22 @@ async def upload_video(
     return {"video_id": video_id, "message": "Video uploaded successfully"}
 
 @api_router.get("/videos/{video_id}/stream")
-@api_router.head("/videos/{video_id}/stream")
-async def stream_video(video_id: str, request: Request):
+async def stream_video(video_id: str):
     video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
     if not video_doc:
         raise HTTPException(status_code=404, detail="Video not found")
-    
-    if request.method == "HEAD":
-        return Response(
-            status_code=200,
-            headers={
-                "Content-Type": "video/webm",
-                "Accept-Ranges": "bytes"
-            }
-        )
     
     try:
         from bson import ObjectId
         grid_out = await fs.open_download_stream(ObjectId(video_doc["file_id"]))
         
-        content_type = "video/webm"
+        # Get content type from metadata
+        content_type = "video/mp4"
         if grid_out.metadata and "content_type" in grid_out.metadata:
-            content_type = grid_out.metadata["content_type"]
+            ct = grid_out.metadata["content_type"]
+            # Force mp4 for all videos
+            if "video" in ct:
+                content_type = "video/mp4"
         
         async def video_stream():
             while True:
@@ -429,11 +423,11 @@ async def stream_video(video_id: str, request: Request):
             media_type=content_type,
             headers={
                 "Accept-Ranges": "bytes",
-                "Cache-Control": "public, max-age=3600"
+                "Cache-Control": "no-cache"
             }
         )
     except Exception as e:
-        raise HTTPException(status_code=404, detail=f"Video file not found: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Video streaming error: {str(e)}")
 
 @api_router.get("/videos/feed", response_model=List[Video])
 async def get_feed(
