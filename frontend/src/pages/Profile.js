@@ -195,43 +195,45 @@ export default function Profile({ user }) {
             </div>
           </div>
 
-          <div className="flex items-center justify-around py-4 mb-6 glass rounded-2xl">
+          <div className="flex items-center gap-6 py-4 mb-4">
             <div className="text-center">
-              <p className="font-syne font-bold text-2xl text-white">{formatCount(videos.length)}</p>
-              <p className="font-manrope text-white/60 text-sm">Videos</p>
+              <p className="font-bold text-lg text-white">{formatCount(videos.length)}</p>
+              <p className="text-white/60 text-xs">Posts</p>
             </div>
-            <div className="w-px h-12 bg-white/10" />
+            <button className="text-center">
+              <p className="font-bold text-lg text-white">{formatCount(profile.follower_count)}</p>
+              <p className="text-white/60 text-xs">Followers</p>
+            </button>
+            <button className="text-center">
+              <p className="font-bold text-lg text-white">{formatCount(profile.following_count)}</p>
+              <p className="text-white/60 text-xs">Following</p>
+            </button>
             <div className="text-center">
-              <p className="font-syne font-bold text-2xl text-white">{formatCount(profile.follower_count)}</p>
-              <p className="font-manrope text-white/60 text-sm">Followers</p>
-            </div>
-            <div className="w-px h-12 bg-white/10" />
-            <div className="text-center">
-              <p className="font-syne font-bold text-2xl text-white">{formatCount(profile.following_count)}</p>
-              <p className="font-manrope text-white/60 text-sm">Following</p>
-            </div>
-            <div className="w-px h-12 bg-white/10" />
-            <div className="text-center">
-              <p className="font-syne font-bold text-2xl text-white">{formatCount(profile.total_likes)}</p>
-              <p className="font-manrope text-white/60 text-sm">Likes</p>
+              <p className="font-bold text-lg text-white">{formatCount(profile.total_likes)}</p>
+              <p className="text-white/60 text-xs">Likes</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-1" data-testid="video-grid">
+          <div className="grid grid-cols-3 gap-0.5" data-testid="video-grid">
             {videos.map((video) => (
               <div 
                 key={video.video_id}
                 onClick={() => navigate('/feed')}
-                className="aspect-[9/16] bg-black/50 rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity"
+                className="relative aspect-[9/16] bg-black overflow-hidden cursor-pointer active:opacity-80 transition-opacity"
               >
                 <video
                   src={`${BACKEND_URL}/api/videos/${video.video_id}/stream`}
                   className="w-full h-full object-cover"
+                  muted
                 />
-                <div className="absolute bottom-2 left-2">
-                  <p className="text-white text-xs font-manrope font-semibold flex items-center gap-1">
-                    ❤️ {video.likes_count}
-                  </p>
+                <div className="absolute bottom-1 left-1 flex items-center gap-1">
+                  <svg className="w-4 h-4 text-white drop-shadow" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                    <path d="M6.271 5.055a.5.5 0 0 1 .52.038l3.5 2.5a.5.5 0 0 1 0 .814l-3.5 2.5A.5.5 0 0 1 6 10.5v-5a.5.5 0 0 1 .271-.445z"/>
+                  </svg>
+                  <span className="text-white text-xs font-semibold drop-shadow">
+                    {formatCount(video.likes_count)}
+                  </span>
                 </div>
               </div>
             ))}
