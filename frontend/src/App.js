@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import AuthCallback from './pages/AuthCallback';
 import Feed from './pages/Feed';
 import Upload from './pages/Upload';
+import UploadFile from './pages/UploadFile';
 import RecordVideo from './pages/RecordVideo';
 import Profile from './pages/Profile';
 import Live from './pages/Live';
@@ -24,6 +25,7 @@ function AppRouter() {
       <Route path="/login" element={<Login />} />
       <Route path="/feed" element={<ProtectedRoute><Feed /></ProtectedRoute>} />
       <Route path="/upload" element={<ProtectedRoute><Upload /></ProtectedRoute>} />
+      <Route path="/upload-file" element={<ProtectedRoute><UploadFile /></ProtectedRoute>} />
       <Route path="/record" element={<ProtectedRoute><RecordVideo /></ProtectedRoute>} />
       <Route path="/profile/:userId" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       <Route path="/live" element={<ProtectedRoute><Live /></ProtectedRoute>} />
