@@ -330,7 +330,7 @@ async def stream_video(video_id: str, request: Request):
         return Response(
             status_code=200,
             headers={
-                "Content-Type": "video/mp4",
+                "Content-Type": "video/webm",
                 "Accept-Ranges": "bytes"
             }
         )
@@ -339,6 +339,10 @@ async def stream_video(video_id: str, request: Request):
         from bson import ObjectId
         grid_out = await fs.open_download_stream(ObjectId(video_doc["file_id"]))
         
+        content_type = "video/webm"
+        if grid_out.metadata and "content_type" in grid_out.metadata:
+            content_type = grid_out.metadata["content_type"]
+        
         async def video_stream():
             while True:
                 chunk = await grid_out.read(1024 * 1024)
@@ -346,7 +350,14 @@ async def stream_video(video_id: str, request: Request):
                     break
                 yield chunk
         
-        return StreamingResponse(video_stream(), media_type="video/mp4")
+        return StreamingResponse(
+            video_stream(), 
+            media_type=content_type,
+            headers={
+                "Accept-Ranges": "bytes",
+                "Cache-Control": "public, max-age=3600"
+            }
+        )
     except Exception as e:
         raise HTTPException(status_code=404, detail=f"Video file not found: {str(e)}")
 
