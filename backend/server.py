@@ -90,6 +90,15 @@ class SessionData(BaseModel):
     picture: str
     session_token: str
 
+class RegisterInput(BaseModel):
+    email: str
+    password: str
+    name: str
+
+class LoginInput(BaseModel):
+    email: str
+    password: str
+
 # Auth helper
 async def get_current_user(request: Request, session_token: Optional[str] = Cookie(None)) -> User:
     token = session_token
