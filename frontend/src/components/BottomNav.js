@@ -9,7 +9,7 @@ export default function BottomNav({ active = 'feed' }) {
     { id: 'feed', icon: House, label: 'Home', path: '/feed' },
     { id: 'discover', icon: Compass, label: 'Discover', path: '/feed' },
     { id: 'upload', icon: PlusCircle, label: '', path: '/upload', special: true },
-    { id: 'inbox', icon: ChatCircle, label: 'Inbox', path: '/feed' },
+    { id: 'inbox', icon: ChatCircle, label: 'Inbox', path: '/inbox' },
     { id: 'profile', icon: User, label: 'Profile', path: '/profile/me' },
   ];
 
