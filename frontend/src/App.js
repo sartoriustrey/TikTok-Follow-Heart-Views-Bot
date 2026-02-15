@@ -9,6 +9,8 @@ import UploadFile from './pages/UploadFile';
 import RecordVideo from './pages/RecordVideo';
 import Profile from './pages/Profile';
 import EditProfile from './pages/EditProfile';
+import FollowersList from './pages/FollowersList';
+import FollowingList from './pages/FollowingList';
 import Inbox from './pages/Inbox';
 import Live from './pages/Live';
 import WatchLive from './pages/WatchLive';
