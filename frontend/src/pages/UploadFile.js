@@ -23,8 +23,8 @@ export default function UploadFile({ user }) {
       return;
     }
     
-    if (file.size > 100 * 1024 * 1024) {
-      toast.error('Video must be less than 100MB');
+    if (file.size > 500 * 1024 * 1024) {
+      toast.error('Video must be less than 500MB');
       return;
     }
     
