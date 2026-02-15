@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Heart, ChatCircle, ShareNetwork, Repeat, DotsThree } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import BottomNav from '../components/BottomNav';
+import NotificationBell from '../components/NotificationBell';
+import { formatCount } from '../utils/formatCount';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
