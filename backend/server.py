@@ -394,9 +394,49 @@ async def upload_video(
     return {"video_id": video_id, "message": "Video uploaded successfully"}
 
 @api_router.get("/videos/{video_id}/stream")
-async def stream_video(video_id: str):
+async def stream_video(video_id: str, request: Request):
     video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
     if not video_doc:
+        raise HTTPException(status_code=404, detail="Video not found")
+    
+    try:
+        from bson import ObjectId
+        grid_out = await fs.open_download_stream(ObjectId(video_doc["file_id"]))
+        
+        video_data = await grid_out.read()
+        total_size = len(video_data)
+        
+        range_header = request.headers.get("range")
+        
+        if range_header:
+            range_match = range_header.replace("bytes=", "").split("-")
+            start = int(range_match[0]) if range_match[0] else 0
+            end = int(range_match[1]) if len(range_match) > 1 and range_match[1] else total_size - 1
+            end = min(end, total_size - 1)
+            
+            chunk_size = end - start + 1
+            
+            return Response(
+                content=video_data[start:end+1],
+                status_code=206,
+                headers={
+                    "Content-Type": "video/mp4",
+                    "Content-Range": f"bytes {start}-{end}/{total_size}",
+                    "Accept-Ranges": "bytes",
+                    "Content-Length": str(chunk_size)
+                }
+            )
+        else:
+            return Response(
+                content=video_data,
+                media_type="video/mp4",
+                headers={
+                    "Accept-Ranges": "bytes",
+                    "Content-Length": str(total_size)
+                }
+            )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Video error: {str(e)}")
         raise HTTPException(status_code=404, detail="Video not found")
     
     try:
