@@ -6,6 +6,7 @@ import BottomNav from '../components/BottomNav';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
 export default function Feed({ user }) {
+  const [feedType, setFeedType] = useState('for-you');
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -17,7 +18,7 @@ export default function Feed({ user }) {
 
   useEffect(() => {
     fetchVideos();
-  }, []);
+  }, [feedType]);
 
   useEffect(() => {
     if (videos.length > 0 && videoRefs.current[currentIndex]) {
@@ -34,8 +35,10 @@ export default function Feed({ user }) {
   }, [currentIndex, videos]);
 
   const fetchVideos = async () => {
+    setLoading(true);
     try {
-      const response = await fetch(`${BACKEND_URL}/api/videos/feed`, {
+      const endpoint = feedType === 'for-you' ? '/api/videos/for-you' : '/api/videos/feed';
+      const response = await fetch(`${BACKEND_URL}${endpoint}`, {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('Failed to fetch videos');
