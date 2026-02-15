@@ -145,6 +145,7 @@ export default function RecordVideo({ user }) {
               playsInline
               muted={!recorded}
               className="w-full h-full object-cover"
+              style={!recorded ? { transform: 'scaleX(-1)' } : {}}
             />
             
             {recording && (
