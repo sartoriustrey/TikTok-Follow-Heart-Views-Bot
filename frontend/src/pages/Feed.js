@@ -230,6 +230,15 @@ export default function Feed({ user }) {
               autoPlay
               preload="auto"
               crossOrigin="anonymous"
+              onError={(e) => {
+                console.error('Video error:', e);
+                // Try reloading
+                if (e.target && e.target.error) {
+                  console.log('Error code:', e.target.error.code);
+                  e.target.load();
+                }
+              }}
+              onLoadedData={() => console.log('Video loaded:', video.video_id)}
             />
             
             <div className="absolute right-3 bottom-24 z-20 flex flex-col items-center gap-5">
