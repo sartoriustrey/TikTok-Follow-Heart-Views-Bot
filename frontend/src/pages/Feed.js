@@ -231,9 +231,9 @@ export default function Feed({ user }) {
       </div>
 
       {showComments && currentVideo && (
-        <div className="fixed inset-0 z-50 flex items-end" onClick={() => setShowComments(false)}>
+        <div className="fixed inset-0 z-[9999] flex items-end" onClick={() => setShowComments(false)}>
           <div 
-            className="w-full max-h-[70vh] glass rounded-t-3xl border-t border-white/10 p-6 animate-in slide-in-from-bottom"
+            className="w-full max-h-[70vh] glass rounded-t-3xl border-t border-white/10 p-6 animate-in slide-in-from-bottom relative z-[10000]"
             onClick={e => e.stopPropagation()}
             data-testid="comments-sheet"
           >
