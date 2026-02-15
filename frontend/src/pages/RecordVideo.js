@@ -99,6 +99,7 @@ export default function RecordVideo({ user }) {
     if (!chunksRef.current.length) return;
 
     setUploading(true);
+    setUploadProgress(0);
 
     try {
       const blob = new Blob(chunksRef.current, { type: 'video/mp4' });
@@ -106,20 +107,37 @@ export default function RecordVideo({ user }) {
       formData.append('video', blob, 'recorded-video.mp4');
       formData.append('description', description);
 
-      const response = await fetch(`${BACKEND_URL}/api/videos/upload`, {
-        method: 'POST',
-        credentials: 'include',
-        body: formData
+      const xhr = new XMLHttpRequest();
+      
+      xhr.upload.addEventListener('progress', (e) => {
+        if (e.lengthComputable) {
+          const percentComplete = Math.round((e.loaded / e.total) * 100);
+          setUploadProgress(percentComplete);
+        }
       });
-
-      if (!response.ok) throw new Error('Upload failed');
-
-      toast.success('Video uploaded successfully!');
-      navigate('/feed');
+      
+      xhr.addEventListener('load', () => {
+        if (xhr.status === 200) {
+          toast.success('Video posted!');
+          setTimeout(() => {
+            navigate('/feed', { replace: true });
+          }, 500);
+        } else {
+          throw new Error('Upload failed');
+        }
+      });
+      
+      xhr.addEventListener('error', () => {
+        throw new Error('Upload failed');
+      });
+      
+      xhr.open('POST', `${BACKEND_URL}/api/videos/upload`);
+      xhr.withCredentials = true;
+      xhr.send(formData);
     } catch (error) {
       toast.error('Failed to upload video');
-    } finally {
       setUploading(false);
+      setUploadProgress(0);
     }
   };
 
