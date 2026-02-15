@@ -595,6 +595,54 @@ async def is_following(user_id: str, request: Request, session_token: Optional[s
     existing = await db.follows.find_one({"follower_id": user.user_id, "following_id": user_id})
     return {"is_following": existing is not None}
 
+async def create_notification(user_id: str, from_user_id: str, from_user_name: str, from_user_picture: Optional[str], notif_type: str, message: str, reference_id: Optional[str] = None):
+    if user_id == from_user_id:
+        return
+    
+    notification_doc = {
+        "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+        "user_id": user_id,
+        "from_user_id": from_user_id,
+        "from_user_name": from_user_name,
+        "from_user_picture": from_user_picture,
+        "type": notif_type,
+        "message": message,
+        "reference_id": reference_id,
+        "is_read": False,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.notifications.insert_one(notification_doc)
+
+@api_router.get("/notifications", response_model=List[Notification])
+async def get_notifications(request: Request, skip: int = 0, limit: int = 50, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    notifications = await db.notifications.find({"user_id": user.user_id}, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    return notifications
+
+@api_router.get("/notifications/unread-count")
+async def get_unread_count(request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    count = await db.notifications.count_documents({"user_id": user.user_id, "is_read": False})
+    return {"count": count}
+
+@api_router.post("/notifications/{notification_id}/read")
+async def mark_notification_read(notification_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    await db.notifications.update_one(
+        {"notification_id": notification_id, "user_id": user.user_id},
+        {"$set": {"is_read": True}}
+    )
+    return {"message": "Marked as read"}
+
+@api_router.post("/notifications/mark-all-read")
+async def mark_all_read(request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    await db.notifications.update_many(
+        {"user_id": user.user_id, "is_read": False},
+        {"$set": {"is_read": True}}
+    )
+    return {"message": "All marked as read"}
+
 # Live streaming endpoints
 @api_router.post("/live/start")
 async def start_live(title: str, request: Request, session_token: Optional[str] = Cookie(None)):
