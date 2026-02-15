@@ -231,9 +231,21 @@ export default function RecordVideo({ user }) {
                   onClick={handleUpload}
                   disabled={uploading}
                   data-testid="publish-btn"
-                  className="flex-1 bg-[#7F00FF] hover:bg-[#7F00FF]/90 text-white font-syne font-bold py-3 rounded-full transition-all disabled:opacity-50 disabled:cursor-not-allowed neon-glow active:scale-95"
+                  className="flex-1 bg-[#FE2C55] hover:bg-[#FE2C55]/90 text-white font-bold py-3 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 relative overflow-hidden"
                 >
-                  {uploading ? 'Uploading...' : 'Publish'}
+                  {uploading ? (
+                    <div className="flex flex-col gap-1">
+                      <span className="text-sm">Uploading {uploadProgress}%</span>
+                      <div className="w-full h-0.5 bg-white/20 rounded-full overflow-hidden">
+                        <div 
+                          className="h-full bg-white transition-all duration-300"
+                          style={{ width: `${uploadProgress}%` }}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    'Post'
+                  )}
                 </button>
               </div>
             </div>
