@@ -189,22 +189,22 @@ export default function Profile({ user }) {
 
           <div className="flex items-center justify-around py-4 mb-6 glass rounded-2xl">
             <div className="text-center">
-              <p className="font-syne font-bold text-2xl text-white">{videos.length}</p>
+              <p className="font-syne font-bold text-2xl text-white">{formatCount(videos.length)}</p>
               <p className="font-manrope text-white/60 text-sm">Videos</p>
             </div>
             <div className="w-px h-12 bg-white/10" />
             <div className="text-center">
-              <p className="font-syne font-bold text-2xl text-white">{profile.follower_count}</p>
+              <p className="font-syne font-bold text-2xl text-white">{formatCount(profile.follower_count)}</p>
               <p className="font-manrope text-white/60 text-sm">Followers</p>
             </div>
             <div className="w-px h-12 bg-white/10" />
             <div className="text-center">
-              <p className="font-syne font-bold text-2xl text-white">{profile.following_count}</p>
+              <p className="font-syne font-bold text-2xl text-white">{formatCount(profile.following_count)}</p>
               <p className="font-manrope text-white/60 text-sm">Following</p>
             </div>
             <div className="w-px h-12 bg-white/10" />
             <div className="text-center">
-              <p className="font-syne font-bold text-2xl text-white">{profile.total_likes}</p>
+              <p className="font-syne font-bold text-2xl text-white">{formatCount(profile.total_likes)}</p>
               <p className="font-manrope text-white/60 text-sm">Likes</p>
             </div>
           </div>
