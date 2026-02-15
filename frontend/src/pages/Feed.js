@@ -218,9 +218,11 @@ export default function Feed({ user }) {
             <video
               ref={el => videoRefs.current[index] = el}
               src={`${BACKEND_URL}/api/videos/${video.video_id}/stream`}
-              className="absolute inset-0 w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover bg-black"
               loop
               playsInline
+              preload="metadata"
+              crossOrigin="anonymous"
             />
             
             <div className="absolute right-3 bottom-24 z-20 flex flex-col items-center gap-5">
