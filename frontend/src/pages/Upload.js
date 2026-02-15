@@ -1,65 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, UploadSimple } from '@phosphor-icons/react';
-import { toast } from 'sonner';
+import { ArrowLeft, UploadSimple, VideoCamera } from '@phosphor-icons/react';
 import BottomNav from '../components/BottomNav';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-
 export default function Upload({ user }) {
-  const [description, setDescription] = useState('');
-  const [videoFile, setVideoFile] = useState(null);
-  const [preview, setPreview] = useState(null);
-  const [uploading, setUploading] = useState(false);
   const navigate = useNavigate();
-
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    
-    if (!file.type.startsWith('video/')) {
-      toast.error('Please select a video file');
-      return;
-    }
-    
-    if (file.size > 100 * 1024 * 1024) {
-      toast.error('Video must be less than 100MB');
-      return;
-    }
-    
-    setVideoFile(file);
-    setPreview(URL.createObjectURL(file));
-  };
-
-  const handleUpload = async () => {
-    if (!videoFile) {
-      toast.error('Please select a video');
-      return;
-    }
-    
-    setUploading(true);
-    
-    try {
-      const formData = new FormData();
-      formData.append('video', videoFile);
-      formData.append('description', description);
-      
-      const response = await fetch(`${BACKEND_URL}/api/videos/upload`, {
-        method: 'POST',
-        credentials: 'include',
-        body: formData
-      });
-      
-      if (!response.ok) throw new Error('Upload failed');
-      
-      toast.success('Video uploaded successfully!');
-      navigate('/feed');
-    } catch (error) {
-      toast.error('Failed to upload video');
-    } finally {
-      setUploading(false);
-    }
-  };
 
   return (
     <div className="fixed inset-0 bg-black overflow-y-auto">
@@ -72,70 +17,39 @@ export default function Upload({ user }) {
           >
             <ArrowLeft size={24} className="text-white" />
           </button>
-          <h1 className="font-syne font-bold text-xl text-white">Upload Video</h1>
+          <h1 className="font-syne font-bold text-xl text-white">Create Video</h1>
           <div className="w-10" />
         </div>
 
-        {!preview ? (
-          <label 
-            data-testid="upload-area"
-            className="block aspect-[9/16] border-2 border-dashed border-white/20 rounded-2xl hover:border-[#7F00FF]/50 transition-colors cursor-pointer"
+        <div className="space-y-4">
+          <button
+            onClick={() => navigate('/record')}
+            data-testid="record-option"
+            className="w-full glass rounded-2xl p-8 text-center hover:bg-white/5 transition-all active:scale-98"
           >
-            <div className="h-full flex flex-col items-center justify-center gap-4">
-              <UploadSimple size={64} className="text-white/40" />
-              <div className="text-center">
-                <p className="font-syne font-bold text-white mb-1">Tap to upload video</p>
-                <p className="font-manrope text-white/60 text-sm">Max 100MB, MP4 format</p>
+            <div className="flex justify-center mb-4">
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#7F00FF] to-[#CCFF00] flex items-center justify-center">
+                <VideoCamera size={40} className="text-white" weight="fill" />
               </div>
             </div>
-            <input
-              type="file"
-              accept="video/*"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
-        ) : (
-          <div className="space-y-4">
-            <div className="relative aspect-[9/16] bg-black rounded-2xl overflow-hidden">
-              <video
-                src={preview}
-                controls
-                className="w-full h-full object-cover"
-              />
-              <button
-                onClick={() => {
-                  setVideoFile(null);
-                  setPreview(null);
-                }}
-                className="absolute top-4 right-4 bg-black/60 backdrop-blur-md text-white px-4 py-2 rounded-full font-manrope font-semibold text-sm transition-all hover:bg-black/80"
-              >
-                Change
-              </button>
-            </div>
+            <h2 className="font-syne font-bold text-2xl text-white mb-2">Record Video</h2>
+            <p className="font-manrope text-white/60">Use your camera to record a new video</p>
+          </button>
 
-            <div>
-              <label className="block font-manrope font-semibold text-white mb-2">Description</label>
-              <textarea
-                data-testid="description-input"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="What's this video about?"
-                rows={4}
-                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-[#7F00FF]/50 focus:ring-1 focus:ring-[#7F00FF]/50 resize-none"
-              />
+          <button
+            onClick={() => navigate('/upload-file')}
+            data-testid="upload-option"
+            className="w-full glass rounded-2xl p-8 text-center hover:bg-white/5 transition-all active:scale-98"
+          >
+            <div className="flex justify-center mb-4">
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#7F00FF] to-[#CCFF00] flex items-center justify-center">
+                <UploadSimple size={40} className="text-white" weight="fill" />
+              </div>
             </div>
-
-            <button
-              data-testid="publish-btn"
-              onClick={handleUpload}
-              disabled={uploading}
-              className="w-full bg-[#7F00FF] hover:bg-[#7F00FF]/90 text-white font-syne font-bold py-4 rounded-full transition-all disabled:opacity-50 disabled:cursor-not-allowed neon-glow active:scale-95"
-            >
-              {uploading ? 'Uploading...' : 'Publish'}
-            </button>
-          </div>
-        )}
+            <h2 className="font-syne font-bold text-2xl text-white mb-2">Upload File</h2>
+            <p className="font-manrope text-white/60">Choose a video from your device</p>
+          </button>
+        </div>
       </div>
 
       <BottomNav active="upload" />
