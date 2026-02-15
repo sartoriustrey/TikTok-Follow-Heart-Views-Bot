@@ -8,6 +8,7 @@ import Upload from './pages/Upload';
 import UploadFile from './pages/UploadFile';
 import RecordVideo from './pages/RecordVideo';
 import Profile from './pages/Profile';
+import EditProfile from './pages/EditProfile';
 import Live from './pages/Live';
 import WatchLive from './pages/WatchLive';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -28,6 +29,7 @@ function AppRouter() {
       <Route path="/upload-file" element={<ProtectedRoute><UploadFile /></ProtectedRoute>} />
       <Route path="/record" element={<ProtectedRoute><RecordVideo /></ProtectedRoute>} />
       <Route path="/profile/:userId" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+      <Route path="/edit-profile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
       <Route path="/live" element={<ProtectedRoute><Live /></ProtectedRoute>} />
       <Route path="/live/:streamId" element={<ProtectedRoute><WatchLive /></ProtectedRoute>} />
       <Route path="/" element={<Navigate to="/feed" replace />} />
