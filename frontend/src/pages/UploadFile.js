@@ -11,6 +11,7 @@ export default function UploadFile({ user }) {
   const [videoFile, setVideoFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const navigate = useNavigate();
 
   const handleFileChange = (e) => {
