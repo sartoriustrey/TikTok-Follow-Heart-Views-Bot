@@ -302,12 +302,10 @@ async def upload_video(
     
     video_id = f"video_{uuid.uuid4().hex[:12]}"
     
-    # Determine content type
     content_type = video.content_type or "video/mp4"
     if "webm" in content_type.lower():
         content_type = "video/mp4"
     
-    # Upload directly to GridFS
     file_id = await fs.upload_from_stream(
         video_id,
         io.BytesIO(video_content),
@@ -334,7 +332,6 @@ async def upload_video(
     }
     await db.videos.insert_one(video_doc)
     
-    # Auto-generate engagement for Trey's videos
     if user.user_id == "user_ts_verified":
         follow_docs = await db.follows.find({"following_id": user.user_id}, {"_id": 0}).limit(5000).to_list(5000)
         follower_ids = [f["follower_id"] for f in follow_docs]
@@ -351,25 +348,14 @@ async def upload_video(
             
             if likes_batch:
                 await db.likes.insert_many(likes_batch)
-                await db.videos.update_one(
-                    {"video_id": video_id},
-                    {"$set": {"likes_count": len(likes_batch)}}
-                )
-                await db.users.update_one(
-                    {"user_id": user.user_id},
-                    {"$inc": {"total_likes": len(likes_batch)}}
-                )
+                await db.videos.update_one({"video_id": video_id}, {"$set": {"likes_count": len(likes_batch)}})
+                await db.users.update_one({"user_id": user.user_id}, {"$inc": {"total_likes": len(likes_batch)}})
             
             sample_size = min(200, len(follower_ids))
             commenting_followers = random.sample(follower_ids, sample_size)
             
             comments_batch = []
-            comment_texts = [
-                "🔥🔥🔥", "This is amazing!", "Love this!", "Incredible content!",
-                "You're the best!", "🙌", "Wow!", "Can't stop watching this",
-                "So good!", "Yesss!", "This is fire!", "Keep it up!",
-                "Obsessed with this", "Legend!", "💯", "Peak content"
-            ]
+            comment_texts = ["🔥🔥🔥", "This is amazing!", "Love this!", "Incredible!", "You're the best!", "🙌", "Wow!", "So good!", "Yesss!", "This is fire!", "Keep it up!", "Legend!", "💯", "Peak content"]
             
             for follower_id in commenting_followers:
                 follower_doc = await db.users.find_one({"user_id": follower_id}, {"_id": 0})
@@ -386,14 +372,12 @@ async def upload_video(
             
             if comments_batch:
                 await db.comments.insert_many(comments_batch)
-                await db.videos.update_one(
-                    {"video_id": video_id},
-                    {"$set": {"comments_count": len(comments_batch)}}
-                )
+                await db.videos.update_one({"video_id": video_id}, {"$set": {"comments_count": len(comments_batch)}})
     
     return {"video_id": video_id, "message": "Video uploaded successfully"}
 
 @api_router.get("/videos/{video_id}/stream")
+@api_router.head("/videos/{video_id}/stream")
 async def stream_video(video_id: str, request: Request):
     video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
     if not video_doc:
@@ -402,9 +386,18 @@ async def stream_video(video_id: str, request: Request):
     try:
         from bson import ObjectId
         grid_out = await fs.open_download_stream(ObjectId(video_doc["file_id"]))
-        
         video_data = await grid_out.read()
         total_size = len(video_data)
+        
+        if request.method == "HEAD":
+            return Response(
+                status_code=200,
+                headers={
+                    "Content-Type": "video/mp4",
+                    "Accept-Ranges": "bytes",
+                    "Content-Length": str(total_size)
+                }
+            )
         
         range_header = request.headers.get("range")
         
@@ -413,7 +406,6 @@ async def stream_video(video_id: str, request: Request):
             start = int(range_match[0]) if range_match[0] else 0
             end = int(range_match[1]) if len(range_match) > 1 and range_match[1] else total_size - 1
             end = min(end, total_size - 1)
-            
             chunk_size = end - start + 1
             
             return Response(
@@ -426,58 +418,21 @@ async def stream_video(video_id: str, request: Request):
                     "Content-Length": str(chunk_size)
                 }
             )
-        else:
-            return Response(
-                content=video_data,
-                media_type="video/mp4",
-                headers={
-                    "Accept-Ranges": "bytes",
-                    "Content-Length": str(total_size)
-                }
-            )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Video error: {str(e)}")
-        raise HTTPException(status_code=404, detail="Video not found")
-    
-    try:
-        from bson import ObjectId
-        grid_out = await fs.open_download_stream(ObjectId(video_doc["file_id"]))
         
-        # Get content type from metadata
-        content_type = "video/mp4"
-        if grid_out.metadata and "content_type" in grid_out.metadata:
-            ct = grid_out.metadata["content_type"]
-            # Force mp4 for all videos
-            if "video" in ct:
-                content_type = "video/mp4"
-        
-        async def video_stream():
-            while True:
-                chunk = await grid_out.read(1024 * 1024)
-                if not chunk:
-                    break
-                yield chunk
-        
-        return StreamingResponse(
-            video_stream(), 
-            media_type=content_type,
+        return Response(
+            content=video_data,
+            media_type="video/mp4",
             headers={
                 "Accept-Ranges": "bytes",
-                "Cache-Control": "no-cache"
+                "Content-Length": str(total_size)
             }
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Video streaming error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Video error: {str(e)}")
 
 @api_router.get("/videos/feed", response_model=List[Video])
-async def get_feed(
-    request: Request,
-    skip: int = 0,
-    limit: int = 20,
-    session_token: Optional[str] = Cookie(None)
-):
+async def get_feed(request: Request, skip: int = 0, limit: int = 20, session_token: Optional[str] = Cookie(None)):
     user = await get_current_user(request, session_token)
-    
     videos = await db.videos.find({}, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
     
     for video in videos:
@@ -487,12 +442,7 @@ async def get_feed(
     return videos
 
 @api_router.get("/videos/for-you", response_model=List[Video])
-async def get_for_you_feed(
-    request: Request,
-    skip: int = 0,
-    limit: int = 20,
-    session_token: Optional[str] = Cookie(None)
-):
+async def get_for_you_feed(request: Request, skip: int = 0, limit: int = 20, session_token: Optional[str] = Cookie(None)):
     user = await get_current_user(request, session_token)
     
     following_docs = await db.follows.find({"follower_id": user.user_id}, {"_id": 0}).to_list(1000)
@@ -509,13 +459,10 @@ async def get_for_you_feed(
     scored_videos = []
     for video in all_videos:
         score = 0
-        
         if video["user_id"] in following_ids:
             score += 3
-        
         if video["user_id"] in liked_creators:
             score += 2
-        
         engagement = video.get("likes_count", 0) + video.get("comments_count", 0) * 2
         if engagement > 10:
             score += 1
@@ -523,13 +470,10 @@ async def get_for_you_feed(
             score += 1
         if engagement > 100:
             score += 1
-        
         score += random.random() * 0.5
-        
         scored_videos.append((score, video))
     
     scored_videos.sort(key=lambda x: x[0], reverse=True)
-    
     result_videos = [v[1] for v in scored_videos[skip:skip+limit]]
     
     for video in result_videos:
@@ -558,15 +502,7 @@ async def like_video(video_id: str, request: Request, session_token: Optional[st
     video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
     await db.users.update_one({"user_id": video_doc["user_id"]}, {"$inc": {"total_likes": 1}})
     
-    await create_notification(
-        video_doc["user_id"],
-        user.user_id,
-        user.name,
-        user.picture,
-        "like",
-        f"{user.name} liked your video",
-        video_id
-    )
+    await create_notification(video_doc["user_id"], user.user_id, user.name, user.picture, "like", f"{user.name} liked your video", video_id)
     
     return {"message": "Liked"}
 
@@ -607,15 +543,7 @@ async def add_comment(video_id: str, text: str, request: Request, session_token:
     await db.videos.update_one({"video_id": video_id}, {"$inc": {"comments_count": 1}})
     
     video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
-    await create_notification(
-        video_doc["user_id"],
-        user.user_id,
-        user.name,
-        user.picture,
-        "comment",
-        f"{user.name} commented on your video",
-        video_id
-    )
+    await create_notification(video_doc["user_id"], user.user_id, user.name, user.picture, "comment", f"{user.name} commented on your video", video_id)
     
     return Comment(**comment_doc)
 
@@ -714,15 +642,7 @@ async def follow_user(user_id: str, request: Request, session_token: Optional[st
     await db.users.update_one({"user_id": user_id}, {"$inc": {"follower_count": 1}})
     await db.users.update_one({"user_id": user.user_id}, {"$inc": {"following_count": 1}})
     
-    await create_notification(
-        user_id,
-        user.user_id,
-        user.name,
-        user.picture,
-        "follow",
-        f"{user.name} started following you",
-        None
-    )
+    await create_notification(user_id, user.user_id, user.name, user.picture, "follow", f"{user.name} started following you", None)
     
     return {"message": "Followed"}
 
@@ -800,22 +720,15 @@ async def get_unread_count(request: Request, session_token: Optional[str] = Cook
 @api_router.post("/notifications/{notification_id}/read")
 async def mark_notification_read(notification_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
     user = await get_current_user(request, session_token)
-    await db.notifications.update_one(
-        {"notification_id": notification_id, "user_id": user.user_id},
-        {"$set": {"is_read": True}}
-    )
+    await db.notifications.update_one({"notification_id": notification_id, "user_id": user.user_id}, {"$set": {"is_read": True}})
     return {"message": "Marked as read"}
 
 @api_router.post("/notifications/mark-all-read")
 async def mark_all_read(request: Request, session_token: Optional[str] = Cookie(None)):
     user = await get_current_user(request, session_token)
-    await db.notifications.update_many(
-        {"user_id": user.user_id, "is_read": False},
-        {"$set": {"is_read": True}}
-    )
+    await db.notifications.update_many({"user_id": user.user_id, "is_read": False}, {"$set": {"is_read": True}})
     return {"message": "All marked as read"}
 
-# Live streaming endpoints
 @api_router.post("/live/start")
 async def start_live(title: str, request: Request, session_token: Optional[str] = Cookie(None)):
     user = await get_current_user(request, session_token)
