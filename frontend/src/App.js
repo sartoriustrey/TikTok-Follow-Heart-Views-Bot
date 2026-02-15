@@ -9,6 +9,7 @@ import UploadFile from './pages/UploadFile';
 import RecordVideo from './pages/RecordVideo';
 import Profile from './pages/Profile';
 import EditProfile from './pages/EditProfile';
+import Inbox from './pages/Inbox';
 import Live from './pages/Live';
 import WatchLive from './pages/WatchLive';
 import ProtectedRoute from './components/ProtectedRoute';
