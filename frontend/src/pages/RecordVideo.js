@@ -28,7 +28,12 @@ export default function RecordVideo({ user }) {
   const startCamera = async () => {
     try {
       const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: 1280, height: 720 },
+        video: { 
+          facingMode: 'user',
+          width: { ideal: 720 },
+          height: { ideal: 1280 },
+          aspectRatio: { ideal: 9/16 }
+        },
         audio: true
       });
       setStream(mediaStream);
