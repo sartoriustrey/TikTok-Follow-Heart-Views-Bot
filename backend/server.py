@@ -637,6 +637,28 @@ async def is_following(user_id: str, request: Request, session_token: Optional[s
     existing = await db.follows.find_one({"follower_id": user.user_id, "following_id": user_id})
     return {"is_following": existing is not None}
 
+@api_router.get("/users/{user_id}/followers", response_model=List[User])
+async def get_followers(user_id: str):
+    follow_docs = await db.follows.find({"following_id": user_id}, {"_id": 0}).to_list(1000)
+    follower_ids = [f["follower_id"] for f in follow_docs]
+    
+    if not follower_ids:
+        return []
+    
+    followers = await db.users.find({"user_id": {"$in": follower_ids}}, {"_id": 0}).to_list(1000)
+    return followers
+
+@api_router.get("/users/{user_id}/following", response_model=List[User])
+async def get_following(user_id: str):
+    follow_docs = await db.follows.find({"follower_id": user_id}, {"_id": 0}).to_list(1000)
+    following_ids = [f["following_id"] for f in follow_docs]
+    
+    if not following_ids:
+        return []
+    
+    following = await db.users.find({"user_id": {"$in": following_ids}}, {"_id": 0}).to_list(1000)
+    return following
+
 async def create_notification(user_id: str, from_user_id: str, from_user_name: str, from_user_picture: Optional[str], notif_type: str, message: str, reference_id: Optional[str] = None):
     if user_id == from_user_id:
         return
