@@ -29,7 +29,12 @@ export default function Feed({ user }) {
       videoRefs.current.forEach((video, index) => {
         if (video) {
           if (index === currentIndex) {
-            video.play().catch(() => {});
+            video.play().catch(err => {
+              console.log('Video play failed:', err);
+              // Try loading the video first
+              video.load();
+              setTimeout(() => video.play().catch(() => {}), 100);
+            });
           } else {
             video.pause();
             video.currentTime = 0;
