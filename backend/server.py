@@ -496,8 +496,9 @@ async def get_user(user_id: str):
 @api_router.put("/users/profile")
 async def update_profile(
     request: Request,
-    bio: Optional[str] = None,
-    picture: Optional[str] = None,
+    bio: Optional[str] = Form(None),
+    name: Optional[str] = Form(None),
+    picture: Optional[UploadFile] = File(None),
     session_token: Optional[str] = Cookie(None)
 ):
     user = await get_current_user(request, session_token)
@@ -505,13 +506,40 @@ async def update_profile(
     update_data = {}
     if bio is not None:
         update_data["bio"] = bio
-    if picture is not None:
-        update_data["picture"] = picture
+    if name is not None:
+        update_data["name"] = name
+    
+    if picture:
+        picture_content = await picture.read()
+        picture_id = f"profile_{user.user_id}_{uuid.uuid4().hex[:8]}"
+        file_id = await fs.upload_from_stream(
+            picture_id,
+            io.BytesIO(picture_content),
+            metadata={"content_type": picture.content_type}
+        )
+        picture_url = f"/api/users/profile-picture/{picture_id}"
+        update_data["picture"] = picture_url
     
     if update_data:
         await db.users.update_one({"user_id": user.user_id}, {"$set": update_data})
     
-    return {"message": "Profile updated"}
+    return {"message": "Profile updated", "picture_url": update_data.get("picture")}
+
+@api_router.get("/users/profile-picture/{picture_id}")
+async def get_profile_picture(picture_id: str):
+    try:
+        grid_out = await fs.open_download_stream_by_name(picture_id)
+        
+        async def picture_stream():
+            while True:
+                chunk = await grid_out.read(1024 * 1024)
+                if not chunk:
+                    break
+                yield chunk
+        
+        return StreamingResponse(picture_stream(), media_type="image/jpeg")
+    except Exception:
+        raise HTTPException(status_code=404, detail="Picture not found")
 
 @api_router.get("/users/{user_id}/videos", response_model=List[Video])
 async def get_user_videos(user_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
