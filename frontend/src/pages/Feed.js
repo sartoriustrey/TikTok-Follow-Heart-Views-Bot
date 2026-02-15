@@ -221,7 +221,9 @@ export default function Feed({ user }) {
               className="absolute inset-0 w-full h-full object-cover bg-black"
               loop
               playsInline
-              preload="metadata"
+              muted
+              autoPlay
+              preload="auto"
               crossOrigin="anonymous"
             />
             
