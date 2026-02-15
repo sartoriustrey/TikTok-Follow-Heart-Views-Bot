@@ -200,11 +200,17 @@ export default function Profile({ user }) {
               <p className="font-bold text-lg text-white">{formatCount(videos.length)}</p>
               <p className="text-white/60 text-xs">Posts</p>
             </div>
-            <button className="text-center">
+            <button 
+              onClick={() => navigate(`/profile/${targetUserId}/followers`)}
+              className="text-center hover:opacity-80 transition-opacity"
+            >
               <p className="font-bold text-lg text-white">{formatCount(profile.follower_count)}</p>
               <p className="text-white/60 text-xs">Followers</p>
             </button>
-            <button className="text-center">
+            <button 
+              onClick={() => navigate(`/profile/${targetUserId}/following`)}
+              className="text-center hover:opacity-80 transition-opacity"
+            >
               <p className="font-bold text-lg text-white">{formatCount(profile.following_count)}</p>
               <p className="text-white/60 text-xs">Following</p>
             </button>
