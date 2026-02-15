@@ -184,6 +184,82 @@ async def get_me(request: Request, session_token: Optional[str] = Cookie(None)):
     user = await get_current_user(request, session_token)
     return user
 
+@api_router.post("/auth/register")
+async def register(input: RegisterInput, response: Response):
+    existing = await db.users.find_one({"email": input.email}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    hashed_password = bcrypt.hashpw(input.password.encode('utf-8'), bcrypt.gensalt())
+    
+    user_id = f"user_{uuid.uuid4().hex[:12]}"
+    user_doc = {
+        "user_id": user_id,
+        "email": input.email,
+        "name": input.name,
+        "password": hashed_password.decode('utf-8'),
+        "picture": None,
+        "bio": "",
+        "follower_count": 0,
+        "following_count": 0,
+        "total_likes": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.users.insert_one(user_doc)
+    
+    session_token = f"session_{uuid.uuid4().hex}"
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    await db.user_sessions.insert_one({
+        "user_id": user_id,
+        "session_token": session_token,
+        "expires_at": expires_at,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=7*24*60*60,
+        path="/"
+    )
+    
+    user_doc.pop("password")
+    return {"user": User(**user_doc)}
+
+@api_router.post("/auth/login")
+async def login(input: LoginInput, response: Response):
+    user_doc = await db.users.find_one({"email": input.email}, {"_id": 0})
+    if not user_doc or "password" not in user_doc:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    if not bcrypt.checkpw(input.password.encode('utf-8'), user_doc["password"].encode('utf-8')):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    session_token = f"session_{uuid.uuid4().hex}"
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    await db.user_sessions.insert_one({
+        "user_id": user_doc["user_id"],
+        "session_token": session_token,
+        "expires_at": expires_at,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=7*24*60*60,
+        path="/"
+    )
+    
+    user_doc.pop("password")
+    return {"user": User(**user_doc)}
+
 @api_router.post("/auth/logout")
 async def logout(request: Request, response: Response, session_token: Optional[str] = Cookie(None)):
     user = await get_current_user(request, session_token)
