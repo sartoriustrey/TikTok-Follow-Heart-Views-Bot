@@ -11,6 +11,7 @@ export default function RecordVideo({ user }) {
   const [recorded, setRecorded] = useState(false);
   const [description, setDescription] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [stream, setStream] = useState(null);
   const videoRef = useRef(null);
   const mediaRecorderRef = useRef(null);
