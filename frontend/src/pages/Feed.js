@@ -227,18 +227,16 @@ export default function Feed({ user }) {
               loop
               playsInline
               muted
-              autoPlay
               preload="auto"
-              crossOrigin="anonymous"
               onError={(e) => {
-                console.error('Video error:', e);
-                // Try reloading
-                if (e.target && e.target.error) {
-                  console.log('Error code:', e.target.error.code);
-                  e.target.load();
+                console.error('Video load error:', video.video_id);
+                e.target.load();
+              }}
+              onCanPlay={() => {
+                if (index === currentIndex) {
+                  videoRefs.current[index]?.play().catch(() => {});
                 }
               }}
-              onLoadedData={() => console.log('Video loaded:', video.video_id)}
             />
             
             <div className="absolute right-3 bottom-24 z-20 flex flex-col items-center gap-5">
