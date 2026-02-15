@@ -31,6 +31,7 @@ function AppRouter() {
       <Route path="/record" element={<ProtectedRoute><RecordVideo /></ProtectedRoute>} />
       <Route path="/profile/:userId" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       <Route path="/edit-profile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
+      <Route path="/inbox" element={<ProtectedRoute><Inbox /></ProtectedRoute>} />
       <Route path="/live" element={<ProtectedRoute><Live /></ProtectedRoute>} />
       <Route path="/live/:streamId" element={<ProtectedRoute><WatchLive /></ProtectedRoute>} />
       <Route path="/" element={<Navigate to="/feed" replace />} />
