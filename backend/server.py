@@ -1,72 +1,452 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Form, Cookie, Response, Request
+from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
+from pydantic import BaseModel, Field, ConfigDict
+from typing import List, Optional
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import socketio
+import httpx
+import io
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+fs = AsyncIOMotorGridFSBucket(db)
 
-# Create the main app without a prefix
+sio = socketio.AsyncServer(
+    async_mode='asgi',
+    cors_allowed_origins='*',
+    logger=False,
+    engineio_logger=False
+)
+
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Models
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    user_id: str
+    email: str
+    name: str
+    picture: Optional[str] = None
+    bio: Optional[str] = ""
+    follower_count: int = 0
+    following_count: int = 0
+    total_likes: int = 0
+    created_at: str
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+class Video(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    video_id: str
+    user_id: str
+    user_name: str
+    user_picture: Optional[str]
+    description: str
+    thumbnail: Optional[str]
+    likes_count: int = 0
+    comments_count: int = 0
+    shares_count: int = 0
+    reposts_count: int = 0
+    is_liked: bool = False
+    created_at: str
+
+class Comment(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    comment_id: str
+    video_id: str
+    user_id: str
+    user_name: str
+    user_picture: Optional[str]
+    text: str
+    created_at: str
+
+class LiveStream(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    stream_id: str
+    user_id: str
+    user_name: str
+    user_picture: Optional[str]
+    title: str
+    is_live: bool
+    viewer_count: int = 0
+    started_at: str
+
+class SessionData(BaseModel):
+    id: str
+    email: str
+    name: str
+    picture: str
+    session_token: str
+
+# Auth helper
+async def get_current_user(request: Request, session_token: Optional[str] = Cookie(None)) -> User:
+    token = session_token
+    if not token:
+        auth_header = request.headers.get('Authorization')
+        if auth_header and auth_header.startswith('Bearer '):
+            token = auth_header[7:]
     
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
     
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
+    session_doc = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
+    if not session_doc:
+        raise HTTPException(status_code=401, detail="Invalid session")
     
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    expires_at = session_doc["expires_at"]
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at)
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=401, detail="Session expired")
+    
+    user_doc = await db.users.find_one({"user_id": session_doc["user_id"]}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    return User(**user_doc)
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+# Auth endpoints
+@api_router.post("/auth/session")
+async def create_session(session_id: str, response: Response):
+    async with httpx.AsyncClient() as client:
+        try:
+            resp = await client.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": session_id}
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            session_data = SessionData(**data)
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Invalid session_id: {str(e)}")
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    user_doc = await db.users.find_one({"email": session_data.email}, {"_id": 0})
+    if not user_doc:
+        user_id = f"user_{uuid.uuid4().hex[:12]}"
+        user_doc = {
+            "user_id": user_id,
+            "email": session_data.email,
+            "name": session_data.name,
+            "picture": session_data.picture,
+            "bio": "",
+            "follower_count": 0,
+            "following_count": 0,
+            "total_likes": 0,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.users.insert_one(user_doc)
     
-    return status_checks
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    await db.user_sessions.insert_one({
+        "user_id": user_doc["user_id"],
+        "session_token": session_data.session_token,
+        "expires_at": expires_at,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    response.set_cookie(
+        key="session_token",
+        value=session_data.session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=7*24*60*60,
+        path="/"
+    )
+    
+    return {"user": User(**user_doc)}
 
-# Include the router in the main app
+@api_router.get("/auth/me")
+async def get_me(request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    return user
+
+@api_router.post("/auth/logout")
+async def logout(request: Request, response: Response, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    await db.user_sessions.delete_one({"session_token": session_token})
+    response.delete_cookie("session_token", path="/")
+    return {"message": "Logged out"}
+
+# Video endpoints
+@api_router.post("/videos/upload")
+async def upload_video(
+    request: Request,
+    video: UploadFile = File(...),
+    description: str = Form(""),
+    thumbnail: Optional[str] = Form(None),
+    session_token: Optional[str] = Cookie(None)
+):
+    user = await get_current_user(request, session_token)
+    
+    video_content = await video.read()
+    video_id = f"video_{uuid.uuid4().hex[:12]}"
+    file_id = await fs.upload_from_stream(
+        video_id,
+        io.BytesIO(video_content),
+        metadata={"content_type": video.content_type}
+    )
+    
+    video_doc = {
+        "video_id": video_id,
+        "user_id": user.user_id,
+        "user_name": user.name,
+        "user_picture": user.picture,
+        "description": description,
+        "file_id": str(file_id),
+        "thumbnail": thumbnail,
+        "likes_count": 0,
+        "comments_count": 0,
+        "shares_count": 0,
+        "reposts_count": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.videos.insert_one(video_doc)
+    
+    return {"video_id": video_id}
+
+@api_router.get("/videos/{video_id}/stream")
+async def stream_video(video_id: str):
+    video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
+    if not video_doc:
+        raise HTTPException(status_code=404, detail="Video not found")
+    
+    grid_out = await fs.open_download_stream(video_doc["file_id"])
+    
+    async def video_stream():
+        while True:
+            chunk = await grid_out.read(1024 * 1024)
+            if not chunk:
+                break
+            yield chunk
+    
+    return StreamingResponse(video_stream(), media_type="video/mp4")
+
+@api_router.get("/videos/feed", response_model=List[Video])
+async def get_feed(
+    request: Request,
+    skip: int = 0,
+    limit: int = 20,
+    session_token: Optional[str] = Cookie(None)
+):
+    user = await get_current_user(request, session_token)
+    
+    videos = await db.videos.find({}, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    for video in videos:
+        like_doc = await db.likes.find_one({"video_id": video["video_id"], "user_id": user.user_id})
+        video["is_liked"] = like_doc is not None
+    
+    return videos
+
+@api_router.post("/videos/{video_id}/like")
+async def like_video(video_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    
+    existing = await db.likes.find_one({"video_id": video_id, "user_id": user.user_id})
+    if existing:
+        return {"message": "Already liked"}
+    
+    await db.likes.insert_one({
+        "like_id": f"like_{uuid.uuid4().hex[:12]}",
+        "video_id": video_id,
+        "user_id": user.user_id,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    await db.videos.update_one({"video_id": video_id}, {"$inc": {"likes_count": 1}})
+    
+    video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
+    await db.users.update_one({"user_id": video_doc["user_id"]}, {"$inc": {"total_likes": 1}})
+    
+    return {"message": "Liked"}
+
+@api_router.delete("/videos/{video_id}/like")
+async def unlike_video(video_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    
+    result = await db.likes.delete_one({"video_id": video_id, "user_id": user.user_id})
+    if result.deleted_count == 0:
+        return {"message": "Not liked"}
+    
+    await db.videos.update_one({"video_id": video_id}, {"$inc": {"likes_count": -1}})
+    
+    video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
+    await db.users.update_one({"user_id": video_doc["user_id"]}, {"$inc": {"total_likes": -1}})
+    
+    return {"message": "Unliked"}
+
+@api_router.get("/videos/{video_id}/comments", response_model=List[Comment])
+async def get_comments(video_id: str):
+    comments = await db.comments.find({"video_id": video_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return comments
+
+@api_router.post("/videos/{video_id}/comments")
+async def add_comment(video_id: str, text: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    
+    comment_doc = {
+        "comment_id": f"comment_{uuid.uuid4().hex[:12]}",
+        "video_id": video_id,
+        "user_id": user.user_id,
+        "user_name": user.name,
+        "user_picture": user.picture,
+        "text": text,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.comments.insert_one(comment_doc)
+    await db.videos.update_one({"video_id": video_id}, {"$inc": {"comments_count": 1}})
+    
+    return Comment(**comment_doc)
+
+@api_router.post("/videos/{video_id}/share")
+async def share_video(video_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    await db.videos.update_one({"video_id": video_id}, {"$inc": {"shares_count": 1}})
+    return {"message": "Shared"}
+
+# User endpoints
+@api_router.get("/users/{user_id}", response_model=User)
+async def get_user(user_id: str):
+    user_doc = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    return User(**user_doc)
+
+@api_router.put("/users/profile")
+async def update_profile(
+    request: Request,
+    bio: Optional[str] = None,
+    picture: Optional[str] = None,
+    session_token: Optional[str] = Cookie(None)
+):
+    user = await get_current_user(request, session_token)
+    
+    update_data = {}
+    if bio is not None:
+        update_data["bio"] = bio
+    if picture is not None:
+        update_data["picture"] = picture
+    
+    if update_data:
+        await db.users.update_one({"user_id": user.user_id}, {"$set": update_data})
+    
+    return {"message": "Profile updated"}
+
+@api_router.get("/users/{user_id}/videos", response_model=List[Video])
+async def get_user_videos(user_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    
+    videos = await db.videos.find({"user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    for video in videos:
+        like_doc = await db.likes.find_one({"video_id": video["video_id"], "user_id": user.user_id})
+        video["is_liked"] = like_doc is not None
+    
+    return videos
+
+@api_router.post("/users/{user_id}/follow")
+async def follow_user(user_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    
+    if user.user_id == user_id:
+        raise HTTPException(status_code=400, detail="Cannot follow yourself")
+    
+    existing = await db.follows.find_one({"follower_id": user.user_id, "following_id": user_id})
+    if existing:
+        return {"message": "Already following"}
+    
+    await db.follows.insert_one({
+        "follow_id": f"follow_{uuid.uuid4().hex[:12]}",
+        "follower_id": user.user_id,
+        "following_id": user_id,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    await db.users.update_one({"user_id": user_id}, {"$inc": {"follower_count": 1}})
+    await db.users.update_one({"user_id": user.user_id}, {"$inc": {"following_count": 1}})
+    
+    return {"message": "Followed"}
+
+@api_router.delete("/users/{user_id}/follow")
+async def unfollow_user(user_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    
+    result = await db.follows.delete_one({"follower_id": user.user_id, "following_id": user_id})
+    if result.deleted_count == 0:
+        return {"message": "Not following"}
+    
+    await db.users.update_one({"user_id": user_id}, {"$inc": {"follower_count": -1}})
+    await db.users.update_one({"user_id": user.user_id}, {"$inc": {"following_count": -1}})
+    
+    return {"message": "Unfollowed"}
+
+@api_router.get("/users/{user_id}/is-following")
+async def is_following(user_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    existing = await db.follows.find_one({"follower_id": user.user_id, "following_id": user_id})
+    return {"is_following": existing is not None}
+
+# Live streaming endpoints
+@api_router.post("/live/start")
+async def start_live(title: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    
+    existing = await db.live_streams.find_one({"user_id": user.user_id, "is_live": True})
+    if existing:
+        return {"stream_id": existing["stream_id"]}
+    
+    stream_id = f"stream_{uuid.uuid4().hex[:12]}"
+    stream_doc = {
+        "stream_id": stream_id,
+        "user_id": user.user_id,
+        "user_name": user.name,
+        "user_picture": user.picture,
+        "title": title,
+        "is_live": True,
+        "viewer_count": 0,
+        "started_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.live_streams.insert_one(stream_doc)
+    
+    return {"stream_id": stream_id}
+
+@api_router.post("/live/{stream_id}/end")
+async def end_live(stream_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
+    user = await get_current_user(request, session_token)
+    
+    stream_doc = await db.live_streams.find_one({"stream_id": stream_id}, {"_id": 0})
+    if not stream_doc or stream_doc["user_id"] != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    await db.live_streams.update_one({"stream_id": stream_id}, {"$set": {"is_live": False}})
+    
+    return {"message": "Stream ended"}
+
+@api_router.get("/live/active", response_model=List[LiveStream])
+async def get_active_streams():
+    streams = await db.live_streams.find({"is_live": True}, {"_id": 0}).sort("started_at", -1).to_list(50)
+    return streams
+
+@api_router.get("/live/{stream_id}", response_model=LiveStream)
+async def get_stream(stream_id: str):
+    stream_doc = await db.live_streams.find_one({"stream_id": stream_id}, {"_id": 0})
+    if not stream_doc:
+        raise HTTPException(status_code=404, detail="Stream not found")
+    return LiveStream(**stream_doc)
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -77,7 +457,48 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
+socket_app = socketio.ASGIApp(sio, app)
+
+@sio.event
+async def connect(sid, environ):
+    print(f"Client connected: {sid}")
+
+@sio.event
+async def disconnect(sid):
+    print(f"Client disconnected: {sid}")
+
+@sio.event
+async def join_stream(sid, data):
+    stream_id = data.get('stream_id')
+    await sio.enter_room(sid, stream_id)
+    await db.live_streams.update_one({"stream_id": stream_id}, {"$inc": {"viewer_count": 1}})
+    await sio.emit('viewer_joined', {'stream_id': stream_id}, room=stream_id)
+
+@sio.event
+async def leave_stream(sid, data):
+    stream_id = data.get('stream_id')
+    await sio.leave_room(sid, stream_id)
+    await db.live_streams.update_one({"stream_id": stream_id}, {"$inc": {"viewer_count": -1}})
+
+@sio.event
+async def webrtc_offer(sid, data):
+    stream_id = data.get('stream_id')
+    await sio.emit('webrtc_offer', {'offer': data.get('offer'), 'sender': sid}, room=stream_id, skip_sid=sid)
+
+@sio.event
+async def webrtc_answer(sid, data):
+    target = data.get('target')
+    await sio.emit('webrtc_answer', {'answer': data.get('answer'), 'sender': sid}, to=target)
+
+@sio.event
+async def webrtc_ice_candidate(sid, data):
+    stream_id = data.get('stream_id')
+    target = data.get('target')
+    if target:
+        await sio.emit('webrtc_ice_candidate', {'candidate': data.get('candidate'), 'sender': sid}, to=target)
+    else:
+        await sio.emit('webrtc_ice_candidate', {'candidate': data.get('candidate'), 'sender': sid}, room=stream_id, skip_sid=sid)
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
