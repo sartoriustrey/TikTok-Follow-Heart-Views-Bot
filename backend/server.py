@@ -352,6 +352,58 @@ async def get_feed(
     
     return videos
 
+@api_router.get("/videos/for-you", response_model=List[Video])
+async def get_for_you_feed(
+    request: Request,
+    skip: int = 0,
+    limit: int = 20,
+    session_token: Optional[str] = Cookie(None)
+):
+    user = await get_current_user(request, session_token)
+    
+    following_docs = await db.follows.find({"follower_id": user.user_id}, {"_id": 0}).to_list(1000)
+    following_ids = [f["following_id"] for f in following_docs]
+    
+    liked_videos = await db.likes.find({"user_id": user.user_id}, {"_id": 0}).to_list(100)
+    liked_video_ids = [l["video_id"] for l in liked_videos]
+    
+    liked_video_docs = await db.videos.find({"video_id": {"$in": liked_video_ids}}, {"_id": 0}).to_list(100)
+    liked_creators = list(set([v["user_id"] for v in liked_video_docs]))
+    
+    all_videos = await db.videos.find({}, {"_id": 0}).to_list(500)
+    
+    scored_videos = []
+    for video in all_videos:
+        score = 0
+        
+        if video["user_id"] in following_ids:
+            score += 3
+        
+        if video["user_id"] in liked_creators:
+            score += 2
+        
+        engagement = video.get("likes_count", 0) + video.get("comments_count", 0) * 2
+        if engagement > 10:
+            score += 1
+        if engagement > 50:
+            score += 1
+        if engagement > 100:
+            score += 1
+        
+        score += random.random() * 0.5
+        
+        scored_videos.append((score, video))
+    
+    scored_videos.sort(key=lambda x: x[0], reverse=True)
+    
+    result_videos = [v[1] for v in scored_videos[skip:skip+limit]]
+    
+    for video in result_videos:
+        like_doc = await db.likes.find_one({"video_id": video["video_id"], "user_id": user.user_id})
+        video["is_liked"] = like_doc is not None
+    
+    return result_videos
+
 @api_router.post("/videos/{video_id}/like")
 async def like_video(video_id: str, request: Request, session_token: Optional[str] = Cookie(None)):
     user = await get_current_user(request, session_token)
