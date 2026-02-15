@@ -595,6 +595,16 @@ async def follow_user(user_id: str, request: Request, session_token: Optional[st
     await db.users.update_one({"user_id": user_id}, {"$inc": {"follower_count": 1}})
     await db.users.update_one({"user_id": user.user_id}, {"$inc": {"following_count": 1}})
     
+    await create_notification(
+        user_id,
+        user.user_id,
+        user.name,
+        user.picture,
+        "follow",
+        f"{user.name} started following you",
+        None
+    )
+    
     return {"message": "Followed"}
 
 @api_router.delete("/users/{user_id}/follow")
