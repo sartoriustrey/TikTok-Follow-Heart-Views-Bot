@@ -101,6 +101,19 @@ class LoginInput(BaseModel):
     email: str
     password: str
 
+class Notification(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    notification_id: str
+    user_id: str
+    from_user_id: str
+    from_user_name: str
+    from_user_picture: Optional[str]
+    type: str
+    message: str
+    reference_id: Optional[str] = None
+    is_read: bool = False
+    created_at: str
+
 # Auth helper
 async def get_current_user(request: Request, session_token: Optional[str] = Cookie(None)) -> User:
     token = session_token
