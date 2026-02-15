@@ -40,11 +40,13 @@ class User(BaseModel):
     user_id: str
     email: str
     name: str
+    username: Optional[str] = None
     picture: Optional[str] = None
     bio: Optional[str] = ""
     follower_count: int = 0
     following_count: int = 0
     total_likes: int = 0
+    verified: bool = False
     created_at: str
 
 class Video(BaseModel):
