@@ -1,0 +1,148 @@
+{
+  "identity": {
+    "name": "SocialApp",
+    "persona": "E1 - The Anti-AI Designer",
+    "tone": "Electric, Immersive, Addictive, Sleek",
+    "theme_mode": "dark"
+  },
+  "typography": {
+    "primary_font": "Syne",
+    "secondary_font": "Manrope",
+    "fonts_import": "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap",
+    "usage": {
+      "headings": "font-syne font-bold tracking-tight",
+      "body": "font-manrope text-base leading-relaxed",
+      "ui_labels": "font-manrope font-semibold tracking-wide uppercase text-xs"
+    }
+  },
+  "colors": {
+    "palette": {
+      "background": "#000000",
+      "card": "#121212",
+      "primary": "#7F00FF",
+      "secondary": "#CCFF00",
+      "text_primary": "#FFFFFF",
+      "text_secondary": "#A1A1AA",
+      "border": "#27272A",
+      "success": "#22C55E",
+      "error": "#EF4444"
+    },
+    "gradients": {
+      "primary_glow": "linear-gradient(135deg, #7F00FF 0%, #E100FF 100%)",
+      "live_pulse": "linear-gradient(45deg, #FF0080, #FF3B30)",
+      "video_overlay": "linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 40%)"
+    }
+  },
+  "spacing_and_layout": {
+    "spacing_scale": "p-1, p-2, p-4, p-6, p-8, p-12, p-16, p-24, p-32",
+    "container_padding": "px-4 md:px-6 lg:px-8",
+    "border_radius": {
+      "sm": "rounded-sm",
+      "md": "rounded-md",
+      "lg": "rounded-xl",
+      "full": "rounded-full"
+    },
+    "grid_system": {
+      "feed": "grid grid-cols-1 h-[100dvh] overflow-y-scroll snap-y snap-mandatory",
+      "profile": "grid grid-cols-3 gap-1 md:gap-4"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-primary text-white hover:bg-primary/90 shadow-[0_0_20px_rgba(127,0,255,0.3)] transition-all duration-300 font-syne font-bold rounded-full",
+      "glass": "bg-white/10 backdrop-blur-md border border-white/10 text-white hover:bg-white/20 transition-all rounded-full",
+      "ghost": "hover:bg-white/5 text-white/80 hover:text-white transition-colors rounded-md"
+    },
+    "cards": {
+      "default": "bg-card border border-border rounded-xl shadow-sm hover:shadow-md transition-all",
+      "glass_panel": "bg-black/40 backdrop-blur-xl border border-white/10 rounded-2xl"
+    },
+    "inputs": {
+      "default": "bg-black/50 border-white/10 focus:border-primary/50 focus:ring-1 focus:ring-primary/50 rounded-lg text-white placeholder:text-white/30"
+    }
+  },
+  "motion": {
+    "micro_interactions": {
+      "hover_lift": "hover:-translate-y-1 transition-transform duration-300",
+      "click_press": "active:scale-95 transition-transform duration-100",
+      "pulse": "animate-pulse"
+    },
+    "transitions": {
+      "page_enter": "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 duration-500",
+      "stagger": "stagger-children"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-xl bg-black/30 border border-white/10",
+    "neon_glow": "shadow-[0_0_15px_rgba(127,0,255,0.5)]",
+    "gradient_text": "bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60",
+    "overlay_gradient": "bg-gradient-to-t from-black/90 via-black/40 to-transparent"
+  },
+  "assets": {
+    "icons_library": "phosphor-react",
+    "logo": {
+      "type": "text",
+      "content": "SOCIAL",
+      "style": "font-syne font-black text-2xl tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary"
+    },
+    "images": {
+      "placeholders": {
+        "user_avatars": [
+          "https://images.pexels.com/photos/8119429/pexels-photo-8119429.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+          "https://images.pexels.com/photos/8112621/pexels-photo-8112621.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+           "https://images.unsplash.com/photo-1675442141157-70f996d77062?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzV8MHwxfHNlYXJjaHwxfHx1cmJhbiUyMGZhc2hpb24lMjBzdHJlZXQlMjBzdHlsZSUyMGFlc3RoZXRpY3xlbnwwfHx8fDE3NzExMjQ2Mzd8MA&ixlib=rb-4.1.0&q=85",
+           "https://images.unsplash.com/photo-1675442141177-b99b70652416?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzV8MHwxfHNlYXJjaHwyfHx1cmJhbiUyMGZhc2hpb24lMjBzdHJlZXQlMjBzdHlsZSUyMGFlc3RoZXRpY3xlbnwwfHx8fDE3NzExMjQ2Mzd8MA&ixlib=rb-4.1.0&q=85"
+        ],
+        "video_thumbnails": [
+          "https://images.unsplash.com/photo-1633966448341-4b8e20e6ddd6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHw0fHxjb25jZXJ0JTIwY3Jvd2QlMjBlbmVyZ3klMjBjeWJlcnB1bmt8ZW58MHx8fHwxNzcxMTI0NjM2fDA&ixlib=rb-4.1.0&q=85",
+          "https://images.unsplash.com/photo-1761155228703-60f595ef9adb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwzfHxjb25jZXJ0JTIwY3Jvd2QlMjBlbmVyZ3klMjBjeWJlcnB1bmt8ZW58MHx8fHwxNzcxMTI0NjM2fDA&ixlib=rb-4.1.0&q=85",
+          "https://images.unsplash.com/photo-1760999896198-b7e780e42500?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwyfHxnYW1pbmclMjBzZXR1cCUyMHJnYiUyMGxpZ2h0aW5nfGVufDB8fHx8MTc3MTEyNDYzOHww&ixlib=rb-4.1.0&q=85",
+          "https://images.unsplash.com/photo-1645802106095-765b7e86f5bb?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1Nzd8MHwxfHNlYXJjaHwzfHxnYW1pbmclMjBzZXR1cCUyMHJnYiUyMGxpZ2h0aW5nfGVufDB8fHx8MTc3MTEyNDYzOHww&ixlib=rb-4.1.0&q=85",
+          "https://images.unsplash.com/photo-1633783714412-c74668a14d73?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGRpZ2l0YWwlMjBhcnQlMjAzZCUyMHJlbmRlcnxlbnwwfHx8fDE3NzExMjQ2Mzh8MA&ixlib=rb-4.1.0&q=85"
+        ],
+        "live_covers": [
+           "https://images.unsplash.com/photo-1696569083014-ea89faf5c7ec?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwxfHxjb25jZXJ0JTIwY3Jvd2QlMjBlbmVyZ3klMjBjeWJlcnB1bmt8ZW58MHx8fHwxNzcxMTI0NjM2fDA&ixlib=rb-4.1.0&q=85",
+           "https://images.unsplash.com/photo-1578097986129-799e0883a1d6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwyfHxjb25jZXJ0JTIwY3Jvd2QlMjBlbmVyZ3klMjBjeWJlcnB1bmt8ZW58MHx8fHwxNzcxMTI0NjM2fDA&ixlib=rb-4.1.0&q=85"
+        ]
+      }
+    }
+  },
+  "design_patterns": {
+    "layout_strategy": {
+      "mobile_first": true,
+      "max_width": "max-w-md mx-auto md:max-w-none",
+      "video_feed_structure": "Absolute full screen video layer + Z-indexed Interaction Layer (Right aligned) + Bottom Info Layer + Top Navigation Layer",
+      "bottom_nav": "Fixed bottom-0 w-full glassmorphism z-50 border-t border-white/5"
+    },
+    "interaction_rules": {
+      "video_snap": "Use CSS scroll-snap-type: y mandatory for the feed container and scroll-snap-align: start for each video item",
+      "double_tap_like": "Implement double tap on video to trigger heart animation at tap coordinates",
+      "swipe_navigation": "Swipe left/right to switch between Following/For You feeds (optional but recommended)"
+    }
+  },
+  "accessibility": {
+    "contrast_check": "Ensure text on video overlay has text-shadow or subtle bg-gradient",
+    "focus_states": "Visible focus rings with ring-primary for keyboard nav",
+    "reduced_motion": "Respect prefers-reduced-motion for video autoplay settings"
+  },
+  "instructions_to_main_agent": [
+    "INSTALL_DEPENDENCIES: npm install @phosphor-icons/react framer-motion clsx tailwind-merge react-intersection-observer",
+    "SETUP_FONTS: Add Syne and Manrope from Google Fonts to index.html or index.css immediately.",
+    "THEME_ENFORCEMENT: Ensure 'dark' class is always applied to html/body. Do not allow light mode.",
+    "VIDEO_PLAYER: Use native <video> tag with object-cover w-full h-full. Don't use heavy external players unless necessary for HLS.",
+    "LIVE_STREAMING: Prepare layout for WebRTC video element (similar to VOD but with 'LIVE' badge).",
+    "GRID_FS_NOTE: When fetching video URLs from backend, ensure they are streamed or chunked properly. Frontend should handle loading states gracefully.",
+    "LOGIN_PAGE: Make it cinematic. Use a video background or high-quality dark abstract image with glassmorphism form.",
+    "PROFILE_PAGE: Use a 3-column grid for user videos (Instagram/TikTok style). Square aspect ratio for thumbnails.",
+    "NAVIGATION: Bottom navigation must hide when keyboard is open (mobile view consideration)."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Don't make generic centered layouts.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters.",
+    "NEVER use AI assistant Emoji characters like 🤖 etc.",
+    "Every interaction needs micro-animations.",
+    "Subtle grain textures and noise overlays separate good from extraordinary.",
+    "Use sonner for toasts."
+  ]
+}
