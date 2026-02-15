@@ -56,9 +56,17 @@ export default function RecordVideo({ user }) {
     if (!stream) return;
 
     chunksRef.current = [];
-    const mediaRecorder = new MediaRecorder(stream, {
-      mimeType: 'video/webm;codecs=vp9'
-    });
+    
+    let options = { mimeType: 'video/webm;codecs=vp8,opus' };
+    
+    if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+      options = { mimeType: 'video/webm' };
+      if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+        options = { mimeType: '' };
+      }
+    }
+
+    const mediaRecorder = new MediaRecorder(stream, options);
 
     mediaRecorder.ondataavailable = (e) => {
       if (e.data.size > 0) {
@@ -77,7 +85,7 @@ export default function RecordVideo({ user }) {
     };
 
     mediaRecorderRef.current = mediaRecorder;
-    mediaRecorder.start();
+    mediaRecorder.start(100);
     setRecording(true);
     toast.success('Recording started');
   };
