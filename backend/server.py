@@ -218,21 +218,35 @@ async def upload_video(
     return {"video_id": video_id}
 
 @api_router.get("/videos/{video_id}/stream")
-async def stream_video(video_id: str):
+@api_router.head("/videos/{video_id}/stream")
+async def stream_video(video_id: str, request: Request):
     video_doc = await db.videos.find_one({"video_id": video_id}, {"_id": 0})
     if not video_doc:
         raise HTTPException(status_code=404, detail="Video not found")
     
-    grid_out = await fs.open_download_stream(video_doc["file_id"])
+    if request.method == "HEAD":
+        return Response(
+            status_code=200,
+            headers={
+                "Content-Type": "video/mp4",
+                "Accept-Ranges": "bytes"
+            }
+        )
     
-    async def video_stream():
-        while True:
-            chunk = await grid_out.read(1024 * 1024)
-            if not chunk:
-                break
-            yield chunk
-    
-    return StreamingResponse(video_stream(), media_type="video/mp4")
+    try:
+        from bson import ObjectId
+        grid_out = await fs.open_download_stream(ObjectId(video_doc["file_id"]))
+        
+        async def video_stream():
+            while True:
+                chunk = await grid_out.read(1024 * 1024)
+                if not chunk:
+                    break
+                yield chunk
+        
+        return StreamingResponse(video_stream(), media_type="video/mp4")
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=f"Video file not found: {str(e)}")
 
 @api_router.get("/videos/feed", response_model=List[Video])
 async def get_feed(
