@@ -141,13 +141,29 @@ export default function Profile({ user }) {
 
         <div className="px-4 py-6">
           <div className="flex items-start gap-4 mb-6">
-            <img 
-              src={profile.picture || 'https://via.placeholder.com/100'}
-              alt={profile.name}
-              className="w-24 h-24 rounded-full border-2 border-[#7F00FF]"
-            />
+            {profile.picture ? (
+              <img 
+                src={profile.picture}
+                alt={profile.name}
+                className="w-24 h-24 rounded-full border-2 border-[#7F00FF]"
+              />
+            ) : (
+              <div className="w-24 h-24 rounded-full border-2 border-[#7F00FF] bg-gradient-to-br from-[#7F00FF] to-[#CCFF00] flex items-center justify-center">
+                <span className="font-syne font-black text-3xl text-white">
+                  {profile.name.charAt(0).toUpperCase()}
+                </span>
+              </div>
+            )}
             <div className="flex-1">
-              <h1 className="font-syne font-bold text-2xl text-white mb-1">{profile.name}</h1>
+              <div className="flex items-center gap-2 mb-1">
+                <h1 className="font-syne font-bold text-2xl text-white">{profile.name}</h1>
+                {profile.verified && (
+                  <span className="text-[#CCFF00]" title="Verified">✓</span>
+                )}
+              </div>
+              {profile.username && (
+                <p className="font-manrope text-white/40 text-sm mb-2">@{profile.username}</p>
+              )}
               <p className="font-manrope text-white/60 text-sm mb-4">{profile.bio || 'No bio yet'}</p>
               
               {!isOwnProfile && (
